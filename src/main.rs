@@ -1,0 +1,282 @@
+use std::collections::HashMap;
+
+use animator::{Anim, Anims};
+use enemy::Enemy;
+use macroquad::{
+    prelude::*,
+    rand,
+    ui::{Skin, root_ui, widgets},
+    window,
+};
+use miniquad::window::set_window_size;
+use player::Player;
+use rusty_skelform::{Animation, Armature};
+use rusty_skelform_macroquad::{ConstructOptions, animate, construct, draw, load_from_memory};
+use scene::set_camera;
+use serde::Serialize;
+use serde_json::from_slice;
+
+mod animator;
+mod bandit;
+mod enemy;
+mod enemy_data;
+mod player;
+
+#[derive(Default)]
+enum GameState {
+    #[default]
+    MainMenu,
+    Game,
+}
+
+#[derive(Default)]
+pub struct MainMenu {
+    sign: Armature,
+    sign_texes: Vec<Texture2D>,
+}
+
+#[derive(Default)]
+pub struct Train {
+    rooms: Armature,
+    rooms_tex: Vec<Texture2D>,
+    wheels: Armature,
+    wheels_tex: Vec<Texture2D>,
+    frame: u32,
+}
+
+#[derive(Default)]
+pub struct Game {
+    player: player::Player,
+    enemy_data: Vec<Enemy>,
+    enemies: Vec<Enemy>,
+    enemy_textures: HashMap<String, Vec<Texture2D>>,
+    frame: u32,
+    state: GameState,
+    camera: Vec2,
+
+    train: Train,
+    menu: MainMenu,
+}
+
+#[macroquad::main("Train on Time")]
+async fn main() {
+    let mut game = Game::default();
+    player::init(&mut game.player);
+    rand::srand(game.frame as u64);
+    game.state = GameState::Game;
+
+    // load train assets
+    load_train(&mut game.train);
+
+    // load menu
+    load_menu(&mut game.menu);
+
+    // load enemy data
+    enemy_data::load_enemies(&mut game.enemy_data, &mut game.enemy_textures);
+
+    // add enemies (testing)
+    game.enemies.push(game.enemy_data[0].clone().init());
+
+    // load custom style (fonts, buttons, etc)
+    custom_style().await;
+
+    loop {
+        clear_background(Color::from_hex(0x89c9e0));
+
+        // force window size (4:3)
+        window_size();
+
+        // manage game states (main menu, game, etc)
+        match game.state {
+            GameState::MainMenu => {
+                main_menu(&mut game);
+            }
+            GameState::Game => gaming(&mut game),
+        }
+
+        game.frame += 1;
+        next_frame().await
+    }
+}
+
+pub fn load_menu(menu: &mut MainMenu) {
+    // load main menu
+    let title_skf = include_bytes!("../assets/title.skf");
+    (menu.sign, menu.sign_texes) = load_from_memory(title_skf);
+}
+
+pub fn load_train(train: &mut Train) {
+    let wheels_skf = include_bytes!("../assets/trainwheels.skf");
+    (train.wheels, train.wheels_tex) = load_from_memory(wheels_skf);
+
+    let rooms_skf = include_bytes!("../assets/trainrooms.skf");
+    (train.rooms, train.rooms_tex) = load_from_memory(rooms_skf);
+}
+
+pub fn window_size() {
+    // account for title bars in certain OSs
+    #[cfg(target_os = "macos")]
+    set_window_size(800, 629);
+
+    #[cfg(not(target_os = "macos"))]
+    set_window_size(800, 600);
+}
+
+pub fn main_menu(game: &mut Game) {
+    let window = Vec2::new(screen_width().next_down(), screen_height().next_down());
+
+    // Title sign
+    let note_sway = (game.frame as f32 % 5.) * -10.;
+    construct(
+        &mut game.menu.sign,
+        &ConstructOptions {
+            position: Vec2::new(400., 700.),
+            velocity: Vec2::new(note_sway, 0.),
+            scale: Vec2::new(0.5, 0.5),
+            ..Default::default()
+        },
+    );
+    draw(
+        &mut game.menu.sign.constructed_bones,
+        &game.menu.sign.visuals,
+        &game.menu.sign_texes,
+        &vec![&game.menu.sign.styles[0]],
+    );
+
+    root_ui().group(123, window, |ui| {
+        if ui.button(Vec2::new(500., 200.), "Hop in!") {
+            game.state = GameState::Game;
+        }
+    });
+}
+
+pub fn gaming(game: &mut Game) {
+    // rendering train
+    render_train_rooms(&mut game.train, &game.camera, Vec2::new(200., 340.));
+    //render_train_rooms(&mut game.train, &game.camera, Vec2::new(1200., 340.));
+
+    // player stuff
+    player::player_controller(&game.camera, &mut game.player);
+
+    // camera stuff
+    camera(game);
+
+    // enemy stuff
+    let tex = &game.enemy_textures;
+    enemies(&game.camera, &game.player, &mut game.enemies, tex);
+}
+
+pub fn render_train_wheels(train: &mut Train, camera: &Vec2, pos: Vec2) {
+    let wheels = &mut train.wheels;
+    let last_frame = wheels.animations[0].keyframes.last().unwrap().frame;
+    animate(
+        &mut wheels.bones,
+        &mut wheels.inverse_kinematics,
+        &mut wheels.visuals,
+        &vec![&wheels.animations[0]],
+        &vec![train.frame % last_frame],
+        &vec![0],
+    );
+
+    for i in 0..2 {
+        construct(
+            wheels,
+            &ConstructOptions {
+                position: Vec2::new((i as f32 * 375.) - camera.x + pos.x, camera.y + pos.y),
+                scale: Vec2::new(0.3, 0.3),
+                ..Default::default()
+            },
+        );
+        draw(
+            &mut wheels.constructed_bones,
+            &wheels.visuals,
+            &train.wheels_tex,
+            &vec![&wheels.styles[0]],
+        );
+    }
+
+    train.frame += 1;
+}
+
+pub fn render_train_rooms(train: &mut Train, camera: &Vec2, pos: Vec2) {
+    construct(
+        &mut train.rooms,
+        &ConstructOptions {
+            position: Vec2::new(pos.x - camera.x, pos.y - camera.y),
+            scale: Vec2::new(0.085, 0.085),
+            ..Default::default()
+        },
+    );
+
+    //train.rooms.constructed_bones[0].hidden = true;
+    draw(
+        &mut train.rooms.constructed_bones,
+        &train.rooms.visuals,
+        &train.rooms_tex,
+        &vec![&train.rooms.styles[0]],
+    );
+    render_train_wheels(train, &camera, Vec2::new(pos.x - 200., pos.y + 170.));
+}
+
+pub fn camera(game: &mut Game) {
+    let window = Vec2::new(screen_width().next_down(), screen_height().next_down());
+    game.camera.x = game.player.pos.x;
+    game.camera.y = 600.;
+    game.camera.y -= 200.;
+
+    game.camera -= window / 2.;
+}
+
+pub fn enemies(
+    camera: &Vec2,
+    player: &Player,
+    enemies: &mut Vec<Enemy>,
+    textures: &HashMap<String, Vec<Texture2D>>,
+) {
+    for enemy in enemies {
+        // process enemy depending on its type
+        if enemy.name == "bandit" {
+            bandit::run(enemy, player);
+        }
+
+        // general enemy stuff
+        let scale = 0.25;
+        let dir = if enemy.facing_right { 1. } else { -1. };
+        let position = Vec2::new(enemy.pos.x - camera.x, enemy.pos.y - camera.y);
+        let options = &ConstructOptions {
+            position,
+            scale: Vec2::new(scale * dir, scale),
+            velocity: Vec2::new(enemy.vel.x * dir, -enemy.vel.y),
+        };
+        construct(&mut enemy.armature, options);
+        draw(
+            &mut enemy.armature.constructed_bones,
+            &enemy.armature.visuals,
+            textures.get(&enemy.name).unwrap(),
+            &vec![&enemy.armature.styles[0]],
+        );
+    }
+}
+
+pub async fn custom_style() {
+    let default_skin = root_ui().default_skin();
+    let nandaka_bytes = include_bytes!("../assets/nandaka_western.ttf");
+    let font = root_ui()
+        .style_builder()
+        .with_font(&load_ttf_font_from_bytes(nandaka_bytes).unwrap())
+        .unwrap()
+        .text_color(Color::from_rgba(180, 180, 120, 255))
+        .color(Color::from_rgba(0, 0, 0, 0))
+        .color_hovered(Color::from_rgba(0, 0, 0, 0))
+        .text_color_hovered(Color::from_rgba(180, 180, 120, 255))
+        .text_color_clicked(Color::from_rgba(200, 200, 120, 255))
+        .color_clicked(Color::from_rgba(0, 0, 0, 0))
+        .font_size(60)
+        .build();
+    let skin = Skin {
+        label_style: font.clone(),
+        button_style: font,
+        ..default_skin
+    };
+    root_ui().push_skin(&skin);
+}

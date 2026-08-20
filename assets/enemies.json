@@ -1,0 +1,11 @@
+[
+  {
+    "name": "bandit",
+    "skf": "./assets/bandit.skf",
+    "speed": 5,
+    "accel": 0.25,
+    "jump": 10,
+    "speed_offset": 2,
+    "jump_offset": 5
+  }
+]

@@ -1,0 +1,14 @@
+[package]
+name = "rusty_skelform_macroquad"
+version = "0.7.1"
+edition = "2021"
+description = "SkelForm Macroquad runtime"
+license = "MIT"
+
+[dependencies]
+macroquad = "0.4.14"
+quad-gl = "0.2.13"
+rusty_skelform = { path ="../skf_rs"}
+# rusty_skelform = "0.7.0"
+serde_json = "1.0.140"
+zip = { version = "8.6.0", default-features = false, features = ["deflate"] }

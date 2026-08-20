@@ -1,0 +1,9 @@
+[package]
+name = "rusty_skelform"
+version = "0.7.0"
+edition = "2021"
+description = "Generic SkelForm runtime for Rust"
+license = "MIT"
+
+[dependencies]
+serde = {version = "1.0.217", features = ["derive"] }

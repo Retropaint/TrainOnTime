@@ -1,0 +1,84 @@
+use animator::{Anim, animation_controller};
+use player::Player;
+
+use crate::*;
+
+const IDLE: usize = 0;
+const BREATH: usize = 1;
+const BLINK: usize = 2;
+const RUN: usize = 3;
+const TURN: usize = 5;
+const LAND: usize = 6;
+const SQUASH: usize = 7;
+const JUMP: usize = 8;
+const SHOOT: usize = 9;
+
+pub fn run(enemy: &mut Enemy, player: &Player) {
+    let rel_pos = player.pos - enemy.pos;
+
+    let ground = 590.;
+    if enemy.pos.y < ground {
+        if enemy.vel.y < 10. {
+            enemy.vel.y += 0.4;
+        }
+
+        if enemy.vel.y < 0. {
+            enemy.anims.set(Anim::new(JUMP, 20, false, false));
+            enemy.started_landing = true;
+        } else {
+            enemy.anims.set(Anim::new(LAND, 20, false, false));
+        }
+    } else {
+        enemy.vel.y = 0.;
+        enemy.anims.remove(LAND);
+
+        if enemy.vel.x.abs() < 0. {
+            enemy.anims.new(Anim::new(IDLE, 10, true, false));
+            enemy.anims.new(Anim::new(BREATH, 0, true, false));
+            enemy.anims.new(Anim::new(BLINK, 0, true, false));
+        }
+
+        if enemy.started_landing {
+            enemy.anims.new(Anim::new(SQUASH, 0, false, true));
+            enemy.started_landing = false;
+        }
+
+        // jump if player is in the air
+        if rel_pos.y.abs() > 200. {
+            enemy.vel.y = -enemy.jump;
+        }
+    }
+
+    // chase player
+    enemy.facing_right = player.pos.x > enemy.pos.x;
+    if enemy.facing_right {
+        enemy.vel.x = enemy.speed.min(enemy.vel.x + enemy.accel);
+    } else {
+        enemy.vel.x = (-enemy.speed).max(enemy.vel.x - enemy.accel);
+    }
+
+    // running animation state
+    if enemy.vel.x.abs() > 0. && enemy.vel.y == 0. {
+        if enemy.facing_right && enemy.vel.x < 0. {
+            enemy.anims.set(Anim::new(TURN, 20, false, false));
+        } else if !enemy.facing_right && enemy.vel.x > 0. {
+            enemy.anims.set(Anim::new(TURN, 20, false, false));
+        } else {
+            enemy.anims.set(Anim::new(RUN, 20, true, false));
+        }
+    }
+
+    animation_controller(&mut enemy.armature, &mut enemy.anims.anims);
+
+    // look at player
+    let looker = &mut enemy.armature.bones[5];
+    looker.pos.x = rel_pos.x * if enemy.facing_right { 1. } else { -1. };
+    looker.pos.y = -(rel_pos.y - 350.);
+
+    let looker_pos = looker.pos;
+    let bones = &mut enemy.armature.bones;
+    let head = bones.iter_mut().find(|bone| bone.name == "Head").unwrap();
+    head.scale.y = if looker_pos.x < 0. { -1. } else { 1. };
+
+    enemy.pos += enemy.vel;
+}
