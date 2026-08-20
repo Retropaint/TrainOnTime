@@ -558,12 +558,11 @@ pub fn propagate_hidden(bones: &mut Vec<Bone>) {
     for bone in bones {
         // save this bone's hidden status so it can be propagated to its children,
         // and ignore rendering if it's hidden
-        let mut hidden = bone.hidden || false;
-        if bone.parent_id != -1 && hiddens[bone.parent_id as usize] {
-            hidden = true;
+        let is_parent_hidden = bone.parent_id != -1 && hiddens[bone.parent_id as usize];
+        if bone.hidden || is_parent_hidden {
+            hiddens[bone.id as usize] = true;
+            bone.hidden = true;
         }
-        hiddens[bone.id as usize] = hidden;
-        bone.hidden = hidden;
     }
 }
 
