@@ -549,6 +549,22 @@ pub fn construct(armature: &mut Armature) {
 
     // mesh deformation
     construct_verts(const_bones, &mut armature.visuals);
+
+    propagate_hidden(const_bones);
+}
+
+pub fn propagate_hidden(bones: &mut Vec<Bone>) {
+    let mut hiddens = vec![false; bones.len()];
+    for bone in bones {
+        // save this bone's hidden status so it can be propagated to its children,
+        // and ignore rendering if it's hidden
+        let mut hidden = bone.hidden || false;
+        if bone.parent_id != -1 && hiddens[bone.parent_id as usize] {
+            hidden = true;
+        }
+        hiddens[bone.id as usize] = hidden;
+        bone.hidden = hidden;
+    }
 }
 
 fn simulate_physics(constructed_bones: &mut Vec<Bone>, physics: &mut Vec<Physics>) {
