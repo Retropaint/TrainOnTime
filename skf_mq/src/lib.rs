@@ -177,7 +177,6 @@ pub fn draw(
         a_zindex.partial_cmp(&b_zindex).unwrap()
     });
 
-    let col = Color::from_rgba(255, 255, 255, 255);
     for bone in bones {
         if bone.hidden || bone.visuals_id == -1 {
             continue;
@@ -193,6 +192,13 @@ pub fn draw(
         }
         let tex = tex.unwrap();
 
+        let color = Color::from_rgba(
+            (visual.tint.r * 255.) as u8,
+            (visual.tint.g * 255.) as u8,
+            (visual.tint.b * 255.) as u8,
+            (visual.tint.a * 255.) as u8,
+        );
+
         // will be used to flip pivot transforms if necessary
         let is_left = rusty_skelform::is_facing_left(bone.scale);
         let dir = if is_left { 1. } else { -1. };
@@ -206,7 +212,8 @@ pub fn draw(
         // render bone as mesh
         if visual.vertices.len() > 0 {
             let atlas_idx = tex.atlas_idx as usize;
-            draw_mesh(&create_mesh(&visual, &tex, &pivot_pos, &texes[atlas_idx]));
+            let atlas = &texes[atlas_idx];
+            draw_mesh(&create_mesh(&visual, &tex, &pivot_pos, atlas, color));
             continue;
         }
 
@@ -218,7 +225,7 @@ pub fn draw(
             &texes[tex.atlas_idx as usize],
             bone.pos.x + (pivot_pos.x - push_center.x),
             bone.pos.y + (pivot_pos.y - push_center.y),
-            col,
+            color,
             DrawTextureParams {
                 source: Some(Rect {
                     x: tex.offset.x,
@@ -243,6 +250,7 @@ fn create_mesh(
     tex: &Texture,
     pivot: &rusty_skelform::Vec2,
     tex2d: &Texture2D,
+    color: Color,
 ) -> Mesh {
     let mut mesh = Mesh {
         vertices: vec![],
@@ -263,9 +271,8 @@ fn create_mesh(
 
         let pos = v.pos + *pivot;
 
-        let white = macroquad::color::WHITE;
         mesh.vertices.push(macroquad::models::Vertex::new(
-            pos.x, pos.y, 0., uv_x, uv_y, white,
+            pos.x, pos.y, 0., uv_x, uv_y, color,
         ));
     }
 
