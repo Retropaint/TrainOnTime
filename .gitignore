@@ -1,3 +1,4 @@
 /target
 /skf_rs/target
 /skf_mq/target
+*wasm
