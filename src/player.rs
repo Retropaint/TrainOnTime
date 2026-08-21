@@ -38,7 +38,7 @@ pub struct Player {
 pub fn init(player: &mut Player) {
     *player = Player {
         pos: Vec2::new(0., 600.),
-        accel: 0.75,
+        accel: 0.3,
         max_speed: 6.,
         jump: 12.,
         ..Default::default()
