@@ -10,12 +10,12 @@ pub fn load_enemies(enemies: &mut Vec<Enemy>, texes: &mut HashMap<String, Vec<Te
     enemies.push(Enemy::default());
 
     let bandit = &mut enemies[0];
-    let mut textures;
+    let textures;
     (bandit.armature, textures) = load_from_memory(include_bytes!("../assets/bandit.skf"));
     bandit.name = "bandit".to_string();
     bandit.speed = 5.;
     bandit.accel = 0.25;
-    bandit.jump = 10.;
+    bandit.jump = 8.;
     bandit.speed_offset = 2.;
     bandit.jump_offset = 5.;
 
