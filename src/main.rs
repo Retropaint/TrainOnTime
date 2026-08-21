@@ -37,11 +37,12 @@ pub struct MainMenu {
 
 #[derive(Default)]
 pub struct Train {
-    rooms: Armature,
-    rooms_tex: Vec<Texture2D>,
+    room_arm: Armature,
+    room_arm_tex: Vec<Texture2D>,
     wheels: Armature,
     wheels_tex: Vec<Texture2D>,
     frame: u32,
+    rooms: Vec<Armature>,
 }
 
 #[derive(Default)]
@@ -110,7 +111,68 @@ pub fn load_train(train: &mut Train) {
     (train.wheels, train.wheels_tex) = load_from_memory(wheels_skf);
 
     let rooms_skf = include_bytes!("../assets/trainrooms.skf");
-    (train.rooms, train.rooms_tex) = load_from_memory(rooms_skf);
+    (train.room_arm, train.room_arm_tex) = load_from_memory(rooms_skf);
+
+    train.rooms.push(Armature {
+        bones: train.room_arm.bones.clone(),
+        visuals: train.room_arm.visuals.clone(),
+        ..Default::default()
+    });
+    train.rooms.push(Armature {
+        bones: train.room_arm.bones.clone(),
+        visuals: train.room_arm.visuals.clone(),
+        ..Default::default()
+    });
+    train.rooms.push(Armature {
+        bones: train.room_arm.bones.clone(),
+        visuals: train.room_arm.visuals.clone(),
+        ..Default::default()
+    });
+    train.rooms.push(Armature {
+        bones: train.room_arm.bones.clone(),
+        visuals: train.room_arm.visuals.clone(),
+        ..Default::default()
+    });
+    train.rooms.push(Armature {
+        bones: train.room_arm.bones.clone(),
+        visuals: train.room_arm.visuals.clone(),
+        ..Default::default()
+    });
+    train.rooms.push(Armature {
+        bones: train.room_arm.bones.clone(),
+        visuals: train.room_arm.visuals.clone(),
+        ..Default::default()
+    });
+    train.rooms.push(Armature {
+        bones: train.room_arm.bones.clone(),
+        visuals: train.room_arm.visuals.clone(),
+        ..Default::default()
+    });
+    train.rooms.push(Armature {
+        bones: train.room_arm.bones.clone(),
+        visuals: train.room_arm.visuals.clone(),
+        ..Default::default()
+    });
+    train.rooms.push(Armature {
+        bones: train.room_arm.bones.clone(),
+        visuals: train.room_arm.visuals.clone(),
+        ..Default::default()
+    });
+    train.rooms.push(Armature {
+        bones: train.room_arm.bones.clone(),
+        visuals: train.room_arm.visuals.clone(),
+        ..Default::default()
+    });
+    train.rooms.push(Armature {
+        bones: train.room_arm.bones.clone(),
+        visuals: train.room_arm.visuals.clone(),
+        ..Default::default()
+    });
+    train.rooms.push(Armature {
+        bones: train.room_arm.bones.clone(),
+        visuals: train.room_arm.visuals.clone(),
+        ..Default::default()
+    });
 }
 
 pub fn window_size() {
@@ -167,6 +229,21 @@ pub fn gaming(game: &mut Game) {
 }
 
 pub fn render_train_wheels(train: &mut Train, camera: &Vec2, pos: Vec2) {
+    for i in 0..2 {
+        let options = &ConstructOptions {
+            position: Vec2::new((i as f32 * 375.) - camera.x + pos.x, camera.y + pos.y),
+            scale: Vec2::new(0.3, 0.3),
+            ..Default::default()
+        };
+        construct(&mut train.wheels, options);
+
+        let bones = &mut train.wheels.constructed_bones;
+        let styles = &vec![&train.wheels.styles[0]];
+        draw(bones, &train.wheels.visuals, &train.wheels_tex, styles);
+    }
+}
+
+pub fn render_train_rooms(train: &mut Train, camera: &Vec2, pos: Vec2) {
     let wheels = &mut train.wheels;
     let last_frame = wheels.animations[0].keyframes.last().unwrap().frame;
     animate(
@@ -178,44 +255,24 @@ pub fn render_train_wheels(train: &mut Train, camera: &Vec2, pos: Vec2) {
         &vec![0],
     );
 
-    for i in 0..2 {
-        construct(
-            wheels,
-            &ConstructOptions {
-                position: Vec2::new((i as f32 * 375.) - camera.x + pos.x, camera.y + pos.y),
-                scale: Vec2::new(0.3, 0.3),
-                ..Default::default()
-            },
-        );
-        draw(
-            &mut wheels.constructed_bones,
-            &wheels.visuals,
-            &train.wheels_tex,
-            &vec![&wheels.styles[0]],
-        );
+    for r in 0..train.rooms.len() {
+        let room = &mut train.rooms[r];
+        let options = &ConstructOptions {
+            position: Vec2::new(825. * r as f32 - camera.x, pos.y - camera.y),
+            scale: Vec2::new(0.085, 0.085),
+            ..Default::default()
+        };
+        construct(room, options);
+
+        let bones = &mut room.constructed_bones;
+        let styles = &vec![&train.room_arm.styles[0]];
+        draw(bones, &train.room_arm.visuals, &train.room_arm_tex, styles);
+
+        let pos = Vec2::new(825. * r as f32 - 210., pos.y + 170.);
+        render_train_wheels(train, &camera, pos);
     }
 
     train.frame += 1;
-}
-
-pub fn render_train_rooms(train: &mut Train, camera: &Vec2, pos: Vec2) {
-    construct(
-        &mut train.rooms,
-        &ConstructOptions {
-            position: Vec2::new(pos.x - camera.x, pos.y - camera.y),
-            scale: Vec2::new(0.085, 0.085),
-            ..Default::default()
-        },
-    );
-
-    //train.rooms.constructed_bones[0].hidden = true;
-    draw(
-        &mut train.rooms.constructed_bones,
-        &train.rooms.visuals,
-        &train.rooms_tex,
-        &vec![&train.rooms.styles[0]],
-    );
-    render_train_wheels(train, &camera, Vec2::new(pos.x - 200., pos.y + 170.));
 }
 
 pub fn camera(game: &mut Game) {
