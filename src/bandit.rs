@@ -44,7 +44,7 @@ pub fn run(enemy: &mut Enemy, player: &Player) {
         }
 
         // jump if player is in the air
-        if rel_pos.y.abs() > 200. {
+        if rel_pos.x.abs() < 100. && rel_pos.y.abs() > 100. {
             enemy.vel.y = -enemy.jump;
         }
     }

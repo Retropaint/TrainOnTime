@@ -290,10 +290,16 @@ pub fn enemies(
     enemies: &mut Vec<Enemy>,
     textures: &HashMap<String, Vec<Texture2D>>,
 ) {
+    let left_wall = -320.;
     for enemy in enemies {
         // process enemy depending on its type
         if enemy.name == "bandit" {
             bandit::run(enemy, player);
+        }
+
+        if enemy.pos.x < left_wall {
+            enemy.pos.x = left_wall;
+            enemy.vel.x = 0.;
         }
 
         // general enemy stuff
