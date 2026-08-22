@@ -324,6 +324,10 @@ pub fn enemies(
 ) {
     let left_wall = -320.;
     for enemy in enemies {
+        if enemy.health == 0 {
+            continue;
+        }
+
         // process enemy depending on its type
         if enemy.name == "bandit" {
             bandit::run(enemy, player);
@@ -413,10 +417,8 @@ pub fn shoot(game: &mut Game) {
         let real_pos = enemy.pos + enemy.center_offset - game.camera;
         let rect = Rect::new(real_pos.x, real_pos.y, -50., -50.);
         if line_rect_inter(start, end, rect) {
-            enemy.health -= 1;
-            if enemy.health <= 0 {
-                game.enemies.remove(e);
-                break;
+            if enemy.health > 0 {
+                enemy.health -= 1;
             }
         }
     }
