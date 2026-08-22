@@ -9,8 +9,6 @@ dependencies = [
  "macroquad",
  "rusty_skelform",
  "rusty_skelform_macroquad",
- "serde",
- "serde_json",
 ]
 
 [[package]]

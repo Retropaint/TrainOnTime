@@ -3,8 +3,7 @@ use rusty_skelform::Armature;
 
 use crate::animator::Anims;
 
-#[derive(Default, serde::Deserialize, Clone)]
-#[serde(default)]
+#[derive(Default, Clone)]
 pub struct Enemy {
     pub name: String,
     pub skf: String,
@@ -13,18 +12,14 @@ pub struct Enemy {
     pub speed_offset: f32,
     pub jump: f32,
     pub jump_offset: f32,
+    pub center_offset: Vec2,
+    pub health: u32,
 
-    #[serde(skip)]
     pub started_landing: bool,
-    #[serde(skip)]
     pub facing_right: bool,
-    #[serde(skip)]
     pub armature: Armature,
-    #[serde(skip)]
     pub pos: Vec2,
-    #[serde(skip)]
     pub vel: Vec2,
-    #[serde(skip)]
     pub anims: Anims,
 }
 
