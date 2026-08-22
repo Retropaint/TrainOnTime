@@ -16,7 +16,7 @@ const SHOOT: usize = 9;
 pub fn run(enemy: &mut Enemy, player: &Player) {
     let rel_pos = player.pos - enemy.pos;
 
-    let ground = 590.;
+    let ground = 600.;
     if enemy.pos.y < ground {
         if enemy.vel.y < 10. {
             enemy.vel.y += 0.4;

@@ -13,8 +13,6 @@ use player::Player;
 use rusty_skelform::{Animation, Armature};
 use rusty_skelform_macroquad::{ConstructOptions, animate, construct, draw, load_from_memory};
 use scene::set_camera;
-use serde::Serialize;
-use serde_json::from_slice;
 
 mod animator;
 mod bandit;
@@ -57,6 +55,9 @@ pub struct Game {
 
     train: Train,
     menu: MainMenu,
+
+    debug_cheat: u32,
+    debugging: bool,
 }
 
 #[macroquad::main("Train on Time")]
@@ -95,8 +96,34 @@ async fn main() {
             GameState::Game => gaming(&mut game),
         }
 
+        // DEBUG cheat code
+        cheat_key(KeyCode::D, 0, &mut game.debug_cheat);
+        cheat_key(KeyCode::E, 1, &mut game.debug_cheat);
+        cheat_key(KeyCode::B, 2, &mut game.debug_cheat);
+        cheat_key(KeyCode::U, 3, &mut game.debug_cheat);
+        cheat_key(KeyCode::G, 4, &mut game.debug_cheat);
+        if game.debug_cheat == 5 {
+            game.debug_cheat = 0;
+            game.debugging = !game.debugging;
+        }
+
+        if game.debugging {
+            debugging(&game);
+        }
+
         game.frame += 1;
         next_frame().await
+    }
+}
+
+// checks if the corresponding key is pressed for the required cheat step
+pub fn cheat_key(key: KeyCode, required_step: u32, step: &mut u32) {
+    if is_key_pressed(key) {
+        if *step == required_step {
+            *step += 1;
+        } else {
+            *step = if required_step == 0 { 1 } else { 0 };
+        }
     }
 }
 
@@ -226,6 +253,11 @@ pub fn gaming(game: &mut Game) {
     // enemy stuff
     let tex = &game.enemy_textures;
     enemies(&game.camera, &game.player, &mut game.enemies, tex);
+
+    if game.player.shot {
+        shoot(game);
+        game.player.shot = false;
+    }
 }
 
 pub fn render_train_wheels(train: &mut Train, camera: &Vec2, pos: Vec2) {
@@ -342,4 +374,93 @@ pub async fn custom_style() {
         ..default_skin
     };
     root_ui().push_skin(&skin);
+}
+
+pub fn debugging(game: &Game) {
+    for enemy in &game.enemies {
+        let real_pos = enemy.pos + enemy.center_offset - game.camera;
+        let rect = Rect::new(real_pos.x, real_pos.y, -50., -50.);
+        if game.debugging {
+            let red = Color::new(1., 0., 0., 1.);
+            draw_rectangle_lines(rect.x, rect.y, rect.w, rect.h, 5., red);
+        }
+    }
+}
+
+pub fn shoot(game: &mut Game) {
+    // create shot line
+    let real_pos = Vec2::new(
+        game.player.pos.x - game.camera.x,
+        game.player.pos.y - game.camera.y - 75.,
+    );
+    let rel_mouse = Vec2::new(
+        (mouse_position().0 - real_pos.x) / 0.25,
+        (mouse_position().1 - real_pos.y) / 0.25,
+    );
+    let range = 500.;
+    let mut end = rel_mouse.normalize() * range;
+    let start = real_pos;
+    end += start;
+
+    if game.debugging {
+        let red = Color::new(1., 0., 0., 1.);
+        draw_line(start.x, start.y, end.x, end.y, 5., red);
+    }
+
+    for e in 0..game.enemies.len() {
+        let enemy = &mut game.enemies[e];
+
+        let real_pos = enemy.pos + enemy.center_offset - game.camera;
+        let rect = Rect::new(real_pos.x, real_pos.y, -50., -50.);
+        if line_rect_inter(start, end, rect) {
+            enemy.health -= 1;
+            if enemy.health <= 0 {
+                game.enemies.remove(e);
+                break;
+            }
+        }
+    }
+}
+
+fn line_rect_inter(start: Vec2, end: Vec2, rect: Rect) -> bool {
+    let dir = end - start;
+
+    let mut t_min: f32 = 0.;
+    let mut t_max: f32 = 1.;
+
+    // X axis
+    if dir.x.abs() < f32::EPSILON {
+        if start.x < rect.left() || start.x > rect.right() {
+            return false;
+        }
+    } else {
+        let t1: f32 = (rect.left() - start.x) / dir.x;
+        let t2: f32 = (rect.right() - start.x) / dir.x;
+
+        t_min = t_min.max(t1.min(t2));
+        t_max = t_max.min(t1.max(t2));
+
+        if t_min > t_max {
+            return false;
+        }
+    }
+
+    // Y axis
+    if dir.y.abs() < f32::EPSILON {
+        if start.y < rect.top() || start.y > rect.bottom() {
+            return false;
+        }
+    } else {
+        let t1 = (rect.top() - start.y) / dir.y;
+        let t2 = (rect.bottom() - start.y) / dir.y;
+
+        t_min = t_min.max(t1.min(t2));
+        t_max = t_max.min(t1.max(t2));
+
+        if t_min > t_max {
+            return false;
+        }
+    }
+
+    true
 }

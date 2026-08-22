@@ -35,7 +35,6 @@ pub struct Player {
     pub jump: f32,
 
     pub shot: bool,
-    pub rel_mouse: Vec2,
 }
 
 pub fn init(player: &mut Player) {
@@ -147,24 +146,24 @@ pub fn player_controller(camera: &Vec2, player: &mut Player) {
     // follow mouse
     let dir = if player.facing_right { 1. } else { -1. };
     let real_pos = Vec2::new(player.pos.x - camera.x, player.pos.y - camera.y);
-    player.rel_mouse = Vec2::new(
+    let rel_mouse = Vec2::new(
         (mouse_position().0 - real_pos.x) * dir / scale,
         -(mouse_position().1 - real_pos.y) / scale,
     );
     let arm_radius = &mut player.armature.bones[0];
-    arm_radius.rot = (player.rel_mouse.y - 500.).atan2(player.rel_mouse.x);
+    arm_radius.rot = (rel_mouse.y - 500.).atan2(rel_mouse.x);
 
     let looker = &mut player.armature.bones[5];
-    looker.pos.x = player.rel_mouse.x;
-    looker.pos.y = player.rel_mouse.y - 100.;
+    looker.pos.x = rel_mouse.x;
+    looker.pos.y = rel_mouse.y - 100.;
 
     let bones = &mut player.armature.bones;
     let head = bones.iter_mut().find(|bone| bone.name == "Head").unwrap();
-    head.scale.y = if player.rel_mouse.x < 0. { -1. } else { 1. };
+    head.scale.y = if rel_mouse.x < 0. { -1. } else { 1. };
 
     let arm_idx = bones.iter_mut().position(|bone| bone.name == "Right Arm");
     let arm = &mut bones[arm_idx.unwrap()];
-    arm.scale.x = if player.rel_mouse.x < 0. { -1. } else { 1. };
+    arm.scale.x = if rel_mouse.x < 0. { -1. } else { 1. };
 
     let position = Vec2::new(player.pos.x - camera.x, player.pos.y - camera.y);
     let options = &rusty_skelform_macroquad::ConstructOptions {
