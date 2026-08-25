@@ -23,12 +23,16 @@ pub fn run(enemy: &mut Enemy, player: &Player) {
 
     if enemy.health <= 0 {
         enemy.anims.set(Anim::new(DEAD, 20, false, true));
-        if enemy.vel.y < 10. {
-            enemy.vel.y += 0.4;
-        }
+
         if enemy.pos.y < ground {
+            if enemy.vel.y < 10. {
+                enemy.vel.y += 0.4;
+            }
+        } else {
             enemy.vel.y = 0.;
         }
+
+        enemy.pos.y += enemy.vel.y;
         return;
     }
 
@@ -65,11 +69,15 @@ pub fn run(enemy: &mut Enemy, player: &Player) {
     }
 
     // chase player
-    enemy.facing_right = player.pos.x > enemy.pos.x;
-    if enemy.facing_right {
-        enemy.vel.x = enemy.speed.min(enemy.vel.x + enemy.accel);
+    if !enemy.holdit {
+        enemy.facing_right = player.pos.x > enemy.pos.x;
+        if enemy.facing_right {
+            enemy.vel.x = enemy.speed.min(enemy.vel.x + enemy.accel);
+        } else {
+            enemy.vel.x = (-enemy.speed).max(enemy.vel.x - enemy.accel);
+        }
     } else {
-        enemy.vel.x = (-enemy.speed).max(enemy.vel.x - enemy.accel);
+        enemy.vel.x = 0.;
     }
 
     if enemy.hurt {

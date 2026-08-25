@@ -22,6 +22,8 @@ pub struct Enemy {
     pub pos: Vec2,
     pub vel: Vec2,
     pub anims: Anims,
+
+    pub holdit: bool,
 }
 
 impl Enemy {
