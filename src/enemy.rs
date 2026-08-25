@@ -16,6 +16,7 @@ pub struct Enemy {
     pub health: u32,
 
     pub started_landing: bool,
+    pub hurt: bool,
     pub facing_right: bool,
     pub armature: Armature,
     pub pos: Vec2,

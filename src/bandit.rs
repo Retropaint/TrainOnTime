@@ -12,11 +12,26 @@ const LAND: usize = 6;
 const SQUASH: usize = 7;
 const JUMP: usize = 8;
 const SHOOT: usize = 9;
+const HURT: usize = 10;
+const DEAD: usize = 11;
 
 pub fn run(enemy: &mut Enemy, player: &Player) {
     let rel_pos = player.pos - enemy.pos;
-
     let ground = 600.;
+
+    animation_controller(&mut enemy.armature, &mut enemy.anims.anims);
+
+    if enemy.health <= 0 {
+        enemy.anims.set(Anim::new(DEAD, 20, false, true));
+        if enemy.vel.y < 10. {
+            enemy.vel.y += 0.4;
+        }
+        if enemy.pos.y < ground {
+            enemy.vel.y = 0.;
+        }
+        return;
+    }
+
     if enemy.pos.y < ground {
         if enemy.vel.y < 10. {
             enemy.vel.y += 0.4;
@@ -57,21 +72,28 @@ pub fn run(enemy: &mut Enemy, player: &Player) {
         enemy.vel.x = (-enemy.speed).max(enemy.vel.x - enemy.accel);
     }
 
+    if enemy.hurt {
+        enemy.anims.new(Anim::new(HURT, 20, false, true));
+        let anims = &mut enemy.anims.anims;
+        if anims.iter().find(|anim| anim.idx == HURT).unwrap().cycles == 1 {
+            enemy.hurt = false;
+            enemy.anims.remove(HURT);
+        }
+    }
+
     // running animation state
-    if enemy.vel.x.abs() > 0. && enemy.vel.y == 0. {
+    if enemy.vel.x.abs() > 0. && enemy.vel.y == 0. && !enemy.hurt {
         if enemy.facing_right && enemy.vel.x < 0. {
-            enemy.anims.set(Anim::new(TURN, 20, false, false));
+            enemy.anims.set(Anim::new(TURN, 20, false, true));
         } else if !enemy.facing_right && enemy.vel.x > 0. {
-            enemy.anims.set(Anim::new(TURN, 20, false, false));
+            enemy.anims.set(Anim::new(TURN, 20, false, true));
         } else {
             enemy.anims.set(Anim::new(RUN, 20, true, false));
         }
     }
 
-    animation_controller(&mut enemy.armature, &mut enemy.anims.anims);
-
     // look at player
-    let looker = &mut enemy.armature.bones[5];
+    let looker = &mut enemy.armature.bones[4];
     looker.pos.x = rel_pos.x * if enemy.facing_right { 1. } else { -1. };
     looker.pos.y = -(rel_pos.y - 350.);
 

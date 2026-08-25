@@ -325,7 +325,7 @@ pub fn enemies(
     let left_wall = -320.;
     for enemy in enemies {
         if enemy.health == 0 {
-            continue;
+            //continue;
         }
 
         // process enemy depending on its type
@@ -421,6 +421,8 @@ pub fn shoot(game: &mut Game) {
                 enemy.health -= 1;
             }
         }
+
+        enemy.hurt = true;
     }
 }
 
