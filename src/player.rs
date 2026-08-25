@@ -20,6 +20,8 @@ pub struct Player {
     pub pos: Vec2,
     pub facing_right: bool,
     pub anim_time: u32,
+    pub rect: Rect,
+    pub debugging: bool,
 
     // animation states
     pub armature: Armature,
@@ -53,7 +55,6 @@ pub fn init(player: &mut Player) {
 pub fn player_controller(camera: &Vec2, player: &mut Player) {
     let ground = 600.;
     let scale = 0.25;
-    let left_wall = -330.;
 
     if is_key_pressed(KeyCode::Space) && player.pos.y >= ground {
         player.pos.y = ground - 0.1;
@@ -76,11 +77,6 @@ pub fn player_controller(camera: &Vec2, player: &mut Player) {
         } else if player.vel.x < 0. {
             player.vel.x -= player.vel.x.max(-1.);
         }
-    }
-
-    if player.pos.x < left_wall {
-        player.pos.x = left_wall;
-        player.vel.x = 0.;
     }
 
     if player.pos.y < ground {
@@ -176,6 +172,14 @@ pub fn player_controller(camera: &Vec2, player: &mut Player) {
     let bones = &mut player.armature.constructed_bones;
     let style = &vec![&player.armature.styles[0]];
     draw(bones, &player.armature.visuals, &player.textures, style);
+
+    let pos = Vec2::new(player.pos.x - camera.x, player.pos.y - camera.y);
+    player.rect = Rect::new(pos.x - 25., pos.y - 100., 75., 100.);
+
+    if player.debugging {
+        let green = Color::new(0., 1., 0., 1.);
+        draw_rectangle_lines(pos.x - 25., pos.y - 100., 75., 100., 5., green);
+    }
 
     player.anim_time += 1;
 }
