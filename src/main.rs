@@ -10,7 +10,7 @@ use macroquad::{
 };
 use miniquad::window::set_window_size;
 use player::Player;
-use rusty_skelform::{Animation, Armature};
+use rusty_skelform::{Animation, Armature, Bone, Visuals};
 use rusty_skelform_macroquad::{ConstructOptions, animate, construct, draw, load_from_memory};
 use scene::set_camera;
 
@@ -253,9 +253,8 @@ pub fn generate_train(game: &mut Game) {
         let room = &mut game.train.rooms[r];
         let idx = room.index;
         let idxs: Vec<i32> = game.train.rooms.iter().map(|room| room.index).collect();
-        let mut new_idx = idx;
 
-        // generate 2 rooms to the right if player came from the left
+        // generate right room if player came from left side
         if r == 1 {
             let pos = Vec2::new(825. * idx as f32 - game.camera.x - 400., -100.);
             let left_rt = Rect::new(pos.x, pos.y, 1., 999.);
@@ -263,24 +262,12 @@ pub fn generate_train(game: &mut Game) {
                 draw_rectangle_lines(pos.x, pos.y, 1., 999., 10., Color::new(0., 0., 1., 1.));
             }
             if game.player.rect.intersect(left_rt) != None {
-                while idxs.contains(&new_idx) {
-                    new_idx -= 1;
-                }
-                let new_room = TrainRoom {
-                    index: new_idx,
-                    armature: Armature {
-                        bones: game.train.room_arm.bones.clone(),
-                        visuals: game.train.room_arm.visuals.clone(),
-                        ..Default::default()
-                    },
-                };
-                game.train.rooms.insert(0, new_room);
-                game.train.rooms.sort_by(|a, b| a.index.cmp(&b.index));
+                new_room(-1, &idxs, &mut game.train.rooms, &game.train.room_arm);
                 break;
             }
         }
 
-        // generate 2 rooms to the left if player came from the right
+        // generate left room if player came from right side
         if r > game.train.rooms.len() - 3 {
             let pos = Vec2::new(825. * idx as f32 - game.camera.x + 400., -100.);
             let right_rt = Rect::new(pos.x, pos.y, 1., 999.);
@@ -288,23 +275,37 @@ pub fn generate_train(game: &mut Game) {
                 draw_rectangle_lines(pos.x, pos.y, 1., 999., 10., Color::new(0., 1., 0., 1.));
             }
             if game.player.rect.intersect(right_rt) != None {
-                while idxs.contains(&new_idx) {
-                    new_idx += 1;
-                }
-                let new_room = TrainRoom {
-                    index: new_idx,
-                    armature: Armature {
-                        bones: game.train.room_arm.bones.clone(),
-                        visuals: game.train.room_arm.visuals.clone(),
-                        ..Default::default()
-                    },
-                };
-                game.train.rooms.push(new_room);
-                game.train.rooms.sort_by(|a, b| a.index.cmp(&b.index));
+                new_room(1, &idxs, &mut game.train.rooms, &game.train.room_arm);
                 break;
             }
         }
     }
+}
+
+pub fn new_room(inc: i32, idxs: &Vec<i32>, rooms: &mut Vec<TrainRoom>, room_arm: &Armature) {
+    let mut new_idx: i32 = *idxs.last().unwrap();
+    while idxs.contains(&new_idx) {
+        new_idx += inc;
+    }
+    let new_room = TrainRoom {
+        index: new_idx,
+        armature: Armature {
+            bones: room_arm.bones.clone(),
+            visuals: room_arm.visuals.clone(),
+            ..Default::default()
+        },
+    };
+    rooms.push(new_room);
+    rooms.sort_by(|a, b| a.index.cmp(&b.index));
+
+    // remove excess rooms from opposite side
+    let target = if inc == 1 {
+        *idxs.last().unwrap()
+    } else {
+        idxs[0]
+    };
+    let allowed = vec![target - 2, target - 1, target, target + 1, target + 2];
+    rooms.retain(|room| allowed.contains(&room.index));
 }
 
 pub fn render_train_wheels(train: &mut Train, camera: &Vec2, pos: Vec2) {
