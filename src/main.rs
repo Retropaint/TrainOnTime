@@ -84,7 +84,7 @@ async fn main() {
     enemy_data::load_enemies(&mut game.enemy_data, &mut game.enemy_textures);
 
     // add enemies (testing)
-    game.enemies.push(game.enemy_data[0].clone().init());
+    //game.enemies.push(game.enemy_data[0].clone().init());
 
     // load custom style (fonts, buttons, etc)
     custom_style().await;
@@ -262,7 +262,8 @@ pub fn generate_train(game: &mut Game) {
                 draw_rectangle_lines(pos.x, pos.y, 1., 999., 10., Color::new(0., 0., 1., 1.));
             }
             if game.player.rect.intersect(left_rt) != None {
-                new_room(-1, &idxs, &mut game.train.rooms, &game.train.room_arm);
+                let index = generate_room(-1, &idxs, &mut game.train.rooms, &game.train.room_arm);
+                generate_enemies(&mut game.enemies, &game.enemy_data, index);
                 break;
             }
         }
@@ -275,37 +276,47 @@ pub fn generate_train(game: &mut Game) {
                 draw_rectangle_lines(pos.x, pos.y, 1., 999., 10., Color::new(0., 1., 0., 1.));
             }
             if game.player.rect.intersect(right_rt) != None {
-                new_room(1, &idxs, &mut game.train.rooms, &game.train.room_arm);
+                let index = generate_room(1, &idxs, &mut game.train.rooms, &game.train.room_arm);
+                generate_enemies(&mut game.enemies, &game.enemy_data, index);
                 break;
             }
         }
     }
 }
 
-pub fn new_room(inc: i32, idxs: &Vec<i32>, rooms: &mut Vec<TrainRoom>, room_arm: &Armature) {
-    let mut new_idx: i32 = *idxs.last().unwrap();
-    while idxs.contains(&new_idx) {
-        new_idx += inc;
+pub fn generate_room(
+    inc: i32,
+    idxs: &Vec<i32>,
+    rooms: &mut Vec<TrainRoom>,
+    room_arm: &Armature,
+) -> i32 {
+    let mut index: i32 = *idxs.last().unwrap();
+    while idxs.contains(&index) {
+        index += inc;
     }
-    let new_room = TrainRoom {
-        index: new_idx,
-        armature: Armature {
-            bones: room_arm.bones.clone(),
-            visuals: room_arm.visuals.clone(),
-            ..Default::default()
-        },
+    let armature = Armature {
+        bones: room_arm.bones.clone(),
+        visuals: room_arm.visuals.clone(),
+        ..Default::default()
     };
+    let new_room = TrainRoom { index, armature };
     rooms.push(new_room);
     rooms.sort_by(|a, b| a.index.cmp(&b.index));
 
     // remove excess rooms from opposite side
-    let target = if inc == 1 {
-        *idxs.last().unwrap()
-    } else {
-        idxs[0]
-    };
+    let last = *idxs.last().unwrap();
+    let target = if inc == 1 { last } else { idxs[0] };
     let allowed = vec![target - 2, target - 1, target, target + 1, target + 2];
     rooms.retain(|room| allowed.contains(&room.index));
+
+    index
+}
+
+pub fn generate_enemies(enemies: &mut Vec<Enemy>, enemy_data: &Vec<Enemy>, index: i32) {
+    enemies.push(enemy_data[0].clone().init());
+    enemies.last_mut().unwrap().pos = Vec2::new(index as f32 * 825., 600.);
+    enemies.push(enemy_data[0].clone().init());
+    enemies.last_mut().unwrap().pos = Vec2::new(index as f32 * 825., 600.);
 }
 
 pub fn render_train_wheels(train: &mut Train, camera: &Vec2, pos: Vec2) {
@@ -370,7 +381,6 @@ pub fn enemies(
     enemies: &mut Vec<Enemy>,
     textures: &HashMap<String, Vec<Texture2D>>,
 ) {
-    let left_wall = -320.;
     for enemy in enemies {
         if enemy.health == 0 {
             //continue;
@@ -379,11 +389,6 @@ pub fn enemies(
         // process enemy depending on its type
         if enemy.name == "bandit" {
             bandit::run(enemy, player);
-        }
-
-        if enemy.pos.x < left_wall {
-            enemy.pos.x = left_wall;
-            enemy.vel.x = 0.;
         }
 
         // general enemy stuff
