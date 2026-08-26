@@ -62,9 +62,7 @@ pub struct Game {
     menu: MainMenu,
 
     debug_cheat: u32,
-    holdit_cheat: u32,
     debugging: bool,
-    holdit: bool,
 }
 
 #[macroquad::main("Train on Time")]
@@ -114,18 +112,6 @@ async fn main() {
             game.debug_cheat = 0;
             game.debugging = !game.debugging;
             game.player.debugging = !game.player.debugging;
-        }
-
-        // HOLDIT cheat code
-        let cheat = vec![KC::H, KC::O, KC::L, KC::D, KC::I, KC::T];
-        for c in 0..cheat.len() {
-            cheat_key(cheat[c], c as u32, &mut game.holdit_cheat);
-        }
-        if game.holdit_cheat == 5 {
-            for enemy in &mut game.enemies {
-                enemy.holdit = true;
-            }
-            game.holdit_cheat = 0;
         }
 
         if game.debugging {
@@ -316,7 +302,7 @@ pub fn generate_enemies(enemies: &mut Vec<Enemy>, enemy_data: &Vec<Enemy>, index
     enemies.push(enemy_data[0].clone().init());
     enemies.last_mut().unwrap().pos = Vec2::new(index as f32 * 825., 600.);
     enemies.push(enemy_data[0].clone().init());
-    enemies.last_mut().unwrap().pos = Vec2::new(index as f32 * 825., 600.);
+    enemies.last_mut().unwrap().pos = Vec2::new(index as f32 * 825. - 50., 600.);
 }
 
 pub fn render_train_wheels(train: &mut Train, camera: &Vec2, pos: Vec2) {
@@ -382,10 +368,6 @@ pub fn enemies(
     textures: &HashMap<String, Vec<Texture2D>>,
 ) {
     for enemy in enemies {
-        if enemy.health == 0 {
-            //continue;
-        }
-
         // process enemy depending on its type
         if enemy.name == "bandit" {
             bandit::run(enemy, player);

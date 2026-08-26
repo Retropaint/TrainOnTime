@@ -21,6 +21,7 @@ pub fn run(enemy: &mut Enemy, player: &Player) {
 
     animation_controller(&mut enemy.armature, &mut enemy.anims.anims);
 
+    // dead
     if enemy.health <= 0 {
         enemy.anims.set(Anim::new(DEAD, 20, false, true));
 
@@ -37,6 +38,8 @@ pub fn run(enemy: &mut Enemy, player: &Player) {
     }
 
     if enemy.pos.y < ground {
+        // airborne
+
         if enemy.vel.y < 10. {
             enemy.vel.y += 0.4;
         }
@@ -48,6 +51,8 @@ pub fn run(enemy: &mut Enemy, player: &Player) {
             enemy.anims.set(Anim::new(LAND, 20, false, false));
         }
     } else {
+        // grounded
+
         enemy.vel.y = 0.;
         enemy.anims.remove(LAND);
 
@@ -69,15 +74,11 @@ pub fn run(enemy: &mut Enemy, player: &Player) {
     }
 
     // chase player
-    if !enemy.holdit {
-        enemy.facing_right = player.pos.x > enemy.pos.x;
-        if enemy.facing_right {
-            enemy.vel.x = enemy.speed.min(enemy.vel.x + enemy.accel);
-        } else {
-            enemy.vel.x = (-enemy.speed).max(enemy.vel.x - enemy.accel);
-        }
+    enemy.facing_right = player.pos.x > enemy.pos.x;
+    if enemy.facing_right {
+        enemy.vel.x = enemy.speed.min(enemy.vel.x + enemy.accel);
     } else {
-        enemy.vel.x = 0.;
+        enemy.vel.x = (-enemy.speed).max(enemy.vel.x - enemy.accel);
     }
 
     if enemy.hurt {
@@ -104,8 +105,9 @@ pub fn run(enemy: &mut Enemy, player: &Player) {
     let looker = &mut enemy.armature.bones[4];
     looker.pos.x = rel_pos.x * if enemy.facing_right { 1. } else { -1. };
     looker.pos.y = -(rel_pos.y - 350.);
-
     let looker_pos = looker.pos;
+
+    // flip head when looking the other way
     let bones = &mut enemy.armature.bones;
     let head = bones.iter_mut().find(|bone| bone.name == "Head").unwrap();
     head.scale.y = if looker_pos.x < 0. { -1. } else { 1. };
