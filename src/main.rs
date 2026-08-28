@@ -227,9 +227,6 @@ pub fn gaming(game: &mut Game) {
     let tex = &game.enemy_textures;
     enemies(&game.camera, &game.player, &mut game.enemies, tex);
 
-    // check which room index the player is in.
-    // used for enemies to notice the player when they enter the room
-
     // player controller
     player::player_controller(&game.camera, &mut game.player);
 
@@ -243,8 +240,6 @@ pub fn gaming(game: &mut Game) {
     }
 }
 
-pub fn check_player_room() {}
-
 pub fn generate_train(game: &mut Game) {
     for r in 0..game.train.rooms.len() {
         let room = &mut game.train.rooms[r];
@@ -252,13 +247,14 @@ pub fn generate_train(game: &mut Game) {
         let idxs: Vec<i32> = game.train.rooms.iter().map(|room| room.index).collect();
 
         // generate right room if player came from left side
-        if r == 1 {
-            let pos = Vec2::new(825. * idx as f32 - game.camera.x - 400., -100.);
-            let left_rt = Rect::new(pos.x, pos.y, 1., 999.);
-            if game.debugging {
-                draw_rectangle_lines(pos.x, pos.y, 1., 999., 10., Color::new(0., 0., 1., 1.));
-            }
-            if game.player.rect.intersect(left_rt) != None {
+        let pos = Vec2::new(825. * idx as f32 - game.camera.x - 400., -100.);
+        let left_rt = Rect::new(pos.x, pos.y, 1., 999.);
+        if game.debugging {
+            draw_rectangle_lines(pos.x, pos.y, 1., 999., 10., Color::new(0., 0., 1., 1.));
+        }
+        if game.player.rect.intersect(left_rt) != None {
+            game.player.room_index = idx;
+            if r == 1 {
                 let index = generate_room(-1, &idxs, &mut game.train.rooms, &game.train.room_arm);
                 generate_enemies(&mut game.enemies, &game.enemy_data, index);
                 break;
@@ -266,19 +262,22 @@ pub fn generate_train(game: &mut Game) {
         }
 
         // generate left room if player came from right side
-        if r > game.train.rooms.len() - 3 {
-            let pos = Vec2::new(825. * idx as f32 - game.camera.x + 400., -100.);
-            let right_rt = Rect::new(pos.x, pos.y, 1., 999.);
-            if game.debugging {
-                draw_rectangle_lines(pos.x, pos.y, 1., 999., 10., Color::new(0., 1., 0., 1.));
-            }
-            if game.player.rect.intersect(right_rt) != None {
+        let pos = Vec2::new(825. * idx as f32 - game.camera.x + 400., -100.);
+        let right_rt = Rect::new(pos.x, pos.y, 1., 999.);
+        if game.debugging {
+            draw_rectangle_lines(pos.x, pos.y, 1., 999., 10., Color::new(0., 1., 0., 1.));
+        }
+        if game.player.rect.intersect(right_rt) != None {
+            game.player.room_index = idx;
+            if r > game.train.rooms.len() - 3 {
                 let index = generate_room(1, &idxs, &mut game.train.rooms, &game.train.room_arm);
                 generate_enemies(&mut game.enemies, &game.enemy_data, index);
                 break;
             }
         }
     }
+
+    println!("{}", game.player.room_index);
 }
 
 pub fn generate_room(
@@ -461,6 +460,9 @@ pub fn shoot(game: &mut Game) {
 
     for e in 0..game.enemies.len() {
         let enemy = &mut game.enemies[e];
+        if !enemy.noticed() {
+            continue;
+        }
 
         let real_pos = enemy.pos + enemy.center_offset - game.camera;
         let rect = Rect::new(real_pos.x, real_pos.y, -50., -50.);

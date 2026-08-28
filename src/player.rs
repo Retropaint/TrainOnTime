@@ -28,6 +28,7 @@ pub struct Player {
     pub shot_snd: Option<Sound>,
     pub cocking_snd: Option<Sound>,
     pub shot_frame: u32,
+    pub room_index: i32,
 
     // animation states
     pub armature: Armature,

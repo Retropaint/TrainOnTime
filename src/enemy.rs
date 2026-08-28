@@ -1,7 +1,7 @@
 use macroquad::{math::Vec2, rand};
 use rusty_skelform::Armature;
 
-use crate::animator::Anims;
+use crate::animator::{Anim, Anims};
 
 #[derive(Default, Clone)]
 pub struct Enemy {
@@ -22,13 +22,19 @@ pub struct Enemy {
     pub pos: Vec2,
     pub vel: Vec2,
     pub anims: Anims,
-    pub noticed: bool,
+    pub noticed_frames: i32,
+    pub room_index: i32,
 }
 
 impl Enemy {
     pub fn init(mut self) -> Enemy {
         self.speed += rand::gen_range(-1., 1.) * self.speed_offset;
         self.jump += rand::gen_range(-1., 1.) * self.jump_offset;
+        self.noticed_frames = -1;
         self
+    }
+
+    pub fn noticed(&self) -> bool {
+        self.noticed_frames > 30
     }
 }
