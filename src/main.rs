@@ -3,6 +3,7 @@ use std::collections::HashMap;
 use animator::{Anim, Anims};
 use enemy::Enemy;
 use macroquad::{
+    audio::{PlaySoundParams, Sound, load_sound, load_sound_from_bytes, play_sound},
     prelude::*,
     rand,
     ui::{Skin, root_ui, widgets},
@@ -71,6 +72,11 @@ async fn main() {
     player::init(&mut game.player);
     rand::srand(game.frame as u64);
     game.state = GameState::Game;
+
+    let shot = load_sound_from_bytes(include_bytes!("../assets/revolvershot.ogg"));
+    let cocking = load_sound_from_bytes(include_bytes!("../assets/revolvercocking.ogg"));
+    game.player.shot_snd = Some(shot.await.unwrap());
+    game.player.cocking_snd = Some(cocking.await.unwrap());
 
     // load train assets
     load_train(&mut game.train);
@@ -213,26 +219,31 @@ pub fn main_menu(game: &mut Game) {
 pub fn gaming(game: &mut Game) {
     // rendering train
     render_train_rooms(&mut game.train, &game.camera, Vec2::new(200., 340.));
-    //render_train_rooms(&mut game.train, &game.camera, Vec2::new(1200., 340.));
 
     // load more rooms as player traverses train
     generate_train(game);
 
-    // enemy stuff
+    // enemy controllers
     let tex = &game.enemy_textures;
     enemies(&game.camera, &game.player, &mut game.enemies, tex);
 
-    // player stuff
+    // check which room index the player is in.
+    // used for enemies to notice the player when they enter the room
+
+    // player controller
     player::player_controller(&game.camera, &mut game.player);
 
-    // camera stuff
+    // camera controller
     camera(game);
 
+    // player shooting logic
     if game.player.shot {
         shoot(game);
         game.player.shot = false;
     }
 }
+
+pub fn check_player_room() {}
 
 pub fn generate_train(game: &mut Game) {
     for r in 0..game.train.rooms.len() {
@@ -301,8 +312,10 @@ pub fn generate_room(
 pub fn generate_enemies(enemies: &mut Vec<Enemy>, enemy_data: &Vec<Enemy>, index: i32) {
     enemies.push(enemy_data[0].clone().init());
     enemies.last_mut().unwrap().pos = Vec2::new(index as f32 * 825., 600.);
+    enemies.last_mut().unwrap().room_index = index;
     enemies.push(enemy_data[0].clone().init());
     enemies.last_mut().unwrap().pos = Vec2::new(index as f32 * 825. - 50., 600.);
+    enemies.last_mut().unwrap().room_index = index;
 }
 
 pub fn render_train_wheels(train: &mut Train, camera: &Vec2, pos: Vec2) {
@@ -452,12 +465,11 @@ pub fn shoot(game: &mut Game) {
         let real_pos = enemy.pos + enemy.center_offset - game.camera;
         let rect = Rect::new(real_pos.x, real_pos.y, -50., -50.);
         if line_rect_inter(start, end, rect) {
+            enemy.hurt = true;
             if enemy.health > 0 {
                 enemy.health -= 1;
             }
         }
-
-        enemy.hurt = true;
     }
 }
 
@@ -502,4 +514,9 @@ fn line_rect_inter(start: Vec2, end: Vec2, rect: Rect) -> bool {
     }
 
     true
+}
+
+// wrapper for macroquad::play_sound
+pub fn play_snd(sound: &Option<Sound>, looped: bool, volume: f32) {
+    play_sound(&sound.as_ref().unwrap(), PlaySoundParams { looped, volume });
 }

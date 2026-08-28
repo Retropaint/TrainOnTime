@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
-macroquad = "0.4.16"
+macroquad = { version="0.4.16", features=["audio"]}
 rusty_skelform = { path ="./skf_rs"}
 rusty_skelform_macroquad = { path ="./skf_mq"}
 

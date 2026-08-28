@@ -1,6 +1,9 @@
 use crate::*;
 use animator::{Anim, Anims, animation_controller};
-use macroquad::prelude::*;
+use macroquad::{
+    audio::{Sound, play_sound_once},
+    prelude::*,
+};
 use rusty_skelform::{Animation, Armature};
 use rusty_skelform_macroquad::{ConstructOptions, animate, construct, draw, load_from_memory};
 use std::collections::HashMap;
@@ -22,6 +25,9 @@ pub struct Player {
     pub anim_time: u32,
     pub rect: Rect,
     pub debugging: bool,
+    pub shot_snd: Option<Sound>,
+    pub cocking_snd: Option<Sound>,
+    pub shot_frame: u32,
 
     // animation states
     pub armature: Armature,
@@ -131,10 +137,17 @@ pub fn player_controller(camera: &Vec2, player: &mut Player) {
     }
     player.pos += player.vel;
 
-    if is_mouse_button_pressed(MouseButton::Left) {
+    if is_mouse_button_pressed(MouseButton::Left) && player.shot_frame > 20 {
         player.anims.remove(SHOOT);
         player.anims.new(Anim::new(SHOOT, 0, false, true));
         player.shot = true;
+        player.shot_frame = 0;
+        play_snd(&player.shot_snd, false, 0.1);
+    }
+
+    // play revolver cocking sound, a few frames before being able to fire
+    if player.shot_frame == 15 {
+        play_snd(&player.cocking_snd, false, 0.1);
     }
 
     animation_controller(&mut player.armature, &mut player.anims.anims);
@@ -182,4 +195,5 @@ pub fn player_controller(camera: &Vec2, player: &mut Player) {
     }
 
     player.anim_time += 1;
+    player.shot_frame += 1;
 }
