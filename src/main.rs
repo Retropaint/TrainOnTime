@@ -256,6 +256,7 @@ pub fn generate_train(game: &mut Game) {
             game.player.room_index = idx;
             if r == 1 {
                 let index = generate_room(-1, &idxs, &mut game.train.rooms, &game.train.room_arm);
+                generate_cleanup(-1, &idxs, game);
                 generate_enemies(&mut game.enemies, &game.enemy_data, index);
                 break;
             }
@@ -271,13 +272,25 @@ pub fn generate_train(game: &mut Game) {
             game.player.room_index = idx;
             if r > game.train.rooms.len() - 3 {
                 let index = generate_room(1, &idxs, &mut game.train.rooms, &game.train.room_arm);
+                generate_cleanup(1, &idxs, game);
                 generate_enemies(&mut game.enemies, &game.enemy_data, index);
                 break;
             }
         }
     }
+}
 
-    println!("{}", game.player.room_index);
+pub fn generate_cleanup(inc: i32, idxs: &Vec<i32>, game: &mut Game) {
+    // remove excess rooms from opposite side
+    let last = *idxs.last().unwrap();
+    let target = if inc == 1 { last } else { idxs[0] };
+    let allowed = vec![target - 2, target - 1, target, target + 1, target + 2];
+    let rooms = &mut game.train.rooms;
+    rooms.retain(|room| allowed.contains(&room.index));
+
+    // remove idle enemeies that aren't in existing rooms
+    game.enemies
+        .retain(|enemy| enemy.noticed_frames >= 0 || allowed.contains(&enemy.room_index))
 }
 
 pub fn generate_room(
@@ -298,12 +311,6 @@ pub fn generate_room(
     let new_room = TrainRoom { index, armature };
     rooms.push(new_room);
     rooms.sort_by(|a, b| a.index.cmp(&b.index));
-
-    // remove excess rooms from opposite side
-    let last = *idxs.last().unwrap();
-    let target = if inc == 1 { last } else { idxs[0] };
-    let allowed = vec![target - 2, target - 1, target, target + 1, target + 2];
-    rooms.retain(|room| allowed.contains(&room.index));
 
     index
 }
