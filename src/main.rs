@@ -316,12 +316,16 @@ pub fn generate_room(
 }
 
 pub fn generate_enemies(enemies: &mut Vec<Enemy>, enemy_data: &Vec<Enemy>, index: i32) {
-    enemies.push(enemy_data[0].clone().init());
-    enemies.last_mut().unwrap().pos = Vec2::new(index as f32 * 825., 600.);
-    enemies.last_mut().unwrap().room_index = index;
-    enemies.push(enemy_data[0].clone().init());
-    enemies.last_mut().unwrap().pos = Vec2::new(index as f32 * 825. - 50., 600.);
-    enemies.last_mut().unwrap().room_index = index;
+    let amount = (rand::gen_range(0., 1.) * 3. as f32).round() as i32;
+    let mut spots = vec![40., -60., 160., -160.];
+
+    for _ in 0..amount {
+        let spot = (rand::gen_range(0., 1.) * (spots.len() - 1) as f32).round() as usize;
+        enemies.push(enemy_data[0].clone().init());
+        enemies.last_mut().unwrap().pos = Vec2::new(index as f32 * 825. + spots[spot], 600.);
+        enemies.last_mut().unwrap().room_index = index;
+        spots.remove(spot);
+    }
 }
 
 pub fn render_train_wheels(train: &mut Train, camera: &Vec2, pos: Vec2) {
