@@ -1,3 +1,5 @@
+rm *wasm
+
 # builds WASM target and serves
 
 cargo build --target wasm32-unknown-unknown --release
