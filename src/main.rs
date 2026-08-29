@@ -49,6 +49,12 @@ pub struct Train {
     rooms: Vec<TrainRoom>,
 }
 
+pub struct Gold {
+    pos: Vec2,
+    value: u32,
+    room_index: i32,
+}
+
 #[derive(Default)]
 pub struct Game {
     player: player::Player,
@@ -58,6 +64,8 @@ pub struct Game {
     frame: u32,
     state: GameState,
     camera: Vec2,
+    gold: Vec<Gold>,
+    gold_textures: Vec<Texture2D>,
 
     train: Train,
     menu: MainMenu,
@@ -86,9 +94,6 @@ async fn main() {
 
     // load enemy data
     enemy_data::load_enemies(&mut game.enemy_data, &mut game.enemy_textures);
-
-    // add enemies (testing)
-    //game.enemies.push(game.enemy_data[0].clone().init());
 
     // load custom style (fonts, buttons, etc)
     custom_style().await;
@@ -441,7 +446,7 @@ pub async fn custom_style() {
 pub fn debugging(game: &Game) {
     for enemy in &game.enemies {
         let real_pos = enemy.pos + enemy.center_offset - game.camera;
-        let rect = Rect::new(real_pos.x, real_pos.y, -50., -50.);
+        let rect = Rect::new(real_pos.x + 25., real_pos.y + 50., -50., -100.);
         if game.debugging {
             let red = Color::new(1., 0., 0., 1.);
             draw_rectangle_lines(rect.x, rect.y, rect.w, rect.h, 5., red);
@@ -471,12 +476,12 @@ pub fn shoot(game: &mut Game) {
 
     for e in 0..game.enemies.len() {
         let enemy = &mut game.enemies[e];
-        if !enemy.noticed() {
+        if !enemy.noticed_frames == -1 {
             continue;
         }
 
         let real_pos = enemy.pos + enemy.center_offset - game.camera;
-        let rect = Rect::new(real_pos.x, real_pos.y, -50., -50.);
+        let rect = Rect::new(real_pos.x + 25., real_pos.y + 50., -50., -100.);
         if line_rect_inter(start, end, rect) {
             enemy.hurt = true;
             if enemy.health > 0 {

@@ -33,8 +33,4 @@ impl Enemy {
         self.noticed_frames = -1;
         self
     }
-
-    pub fn noticed(&self) -> bool {
-        self.noticed_frames > 30
-    }
 }
