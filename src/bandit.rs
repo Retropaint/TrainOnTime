@@ -34,6 +34,7 @@ pub fn run(enemy: &mut Enemy, player: &Player) {
             enemy.vel.y = 0.;
         }
 
+        enemy.vel.x = 0.;
         enemy.pos.y += enemy.vel.y;
         return;
     }
