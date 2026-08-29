@@ -21,6 +21,8 @@ mod enemy;
 mod enemy_data;
 mod player;
 
+const GROUND: f32 = 600.;
+
 #[derive(Default)]
 enum GameState {
     #[default]
@@ -327,7 +329,7 @@ pub fn generate_enemies(enemies: &mut Vec<Enemy>, enemy_data: &Vec<Enemy>, index
     for _ in 0..amount {
         let spot = (rand::gen_range(0., 1.) * (spots.len() - 1) as f32).round() as usize;
         enemies.push(enemy_data[0].clone().init());
-        enemies.last_mut().unwrap().pos = Vec2::new(index as f32 * 825. + spots[spot], 600.);
+        enemies.last_mut().unwrap().pos = Vec2::new(index as f32 * 825. + spots[spot], GROUND);
         enemies.last_mut().unwrap().room_index = index;
         spots.remove(spot);
     }

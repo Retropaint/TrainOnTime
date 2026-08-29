@@ -48,7 +48,7 @@ pub struct Player {
 
 pub fn init(player: &mut Player) {
     *player = Player {
-        pos: Vec2::new(0., 600.),
+        pos: Vec2::new(0., GROUND),
         accel: 0.3,
         max_speed: 6.,
         jump: 12.,
@@ -60,11 +60,10 @@ pub fn init(player: &mut Player) {
 }
 
 pub fn player_controller(camera: &Vec2, player: &mut Player) {
-    let ground = 600.;
     let scale = 0.25;
 
-    if is_key_pressed(KeyCode::Space) && player.pos.y >= ground {
-        player.pos.y = ground - 0.1;
+    if is_key_pressed(KeyCode::Space) && player.pos.y >= GROUND {
+        player.pos.y = GROUND - 0.1;
         player.vel.y = -player.jump;
         player.anims.clear();
     }
@@ -86,7 +85,7 @@ pub fn player_controller(camera: &Vec2, player: &mut Player) {
         }
     }
 
-    if player.pos.y < ground {
+    if player.pos.y < GROUND {
         player.started_running = true;
         if player.vel.y < 10. {
             player.vel.y += 0.4;

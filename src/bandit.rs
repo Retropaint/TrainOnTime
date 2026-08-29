@@ -19,7 +19,6 @@ const NOTICED: usize = 13;
 
 pub fn run(enemy: &mut Enemy, player: &Player) {
     let rel_pos = player.pos - enemy.pos;
-    let ground = 600.;
 
     animation_controller(&mut enemy.armature, &mut enemy.anims.anims);
 
@@ -27,7 +26,7 @@ pub fn run(enemy: &mut Enemy, player: &Player) {
     if enemy.health <= 0 {
         enemy.anims.set(Anim::new(DEAD, 20, false, true));
 
-        if enemy.pos.y < ground {
+        if enemy.pos.y < GROUND {
             if enemy.vel.y < 10. {
                 enemy.vel.y += 0.4;
             }
@@ -48,7 +47,7 @@ pub fn run(enemy: &mut Enemy, player: &Player) {
             enemy.vel.x = (-enemy.speed).max(enemy.vel.x - enemy.accel);
         }
 
-        if enemy.pos.y < ground {
+        if enemy.pos.y < GROUND {
             // airborne
             if enemy.vel.y < 0. {
                 enemy.anims.set(Anim::new(JUMP, 20, false, false));
@@ -122,7 +121,7 @@ pub fn run(enemy: &mut Enemy, player: &Player) {
 
     enemy.pos += enemy.vel;
 
-    if enemy.pos.y < ground {
+    if enemy.pos.y < GROUND {
         // airborne
         if enemy.vel.y < 10. {
             enemy.vel.y += 0.4;
