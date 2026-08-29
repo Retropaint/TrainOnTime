@@ -476,7 +476,7 @@ pub fn shoot(game: &mut Game) {
 
     for e in 0..game.enemies.len() {
         let enemy = &mut game.enemies[e];
-        if !enemy.noticed_frames == -1 {
+        if enemy.noticed_frames == -1 {
             continue;
         }
 
