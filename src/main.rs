@@ -83,8 +83,8 @@ async fn main() {
     rand::srand(game.frame as u64);
     game.state = GameState::Game;
 
-    let shot = load_sound_from_bytes(include_bytes!("../assets/revolvershot.ogg"));
-    let cocking = load_sound_from_bytes(include_bytes!("../assets/revolvercocking.ogg"));
+    let shot = load_sound_from_bytes(include_bytes!("../assets/audio/revolvershot.ogg"));
+    let cocking = load_sound_from_bytes(include_bytes!("../assets/audio/revolvercocking.ogg"));
     game.player.shot_snd = Some(shot.await.unwrap());
     game.player.cocking_snd = Some(cocking.await.unwrap());
 
@@ -480,7 +480,7 @@ pub fn shoot(game: &mut Game) {
 
     for e in 0..game.enemies.len() {
         let enemy = &mut game.enemies[e];
-        if enemy.noticed_frames == -1 {
+        if enemy.noticed_frames == -1 || enemy.health <= 0 {
             continue;
         }
 
