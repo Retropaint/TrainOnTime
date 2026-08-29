@@ -39,7 +39,7 @@ pub fn run(enemy: &mut Enemy, player: &Player) {
     }
 
     // chase player
-    if enemy.noticed_frames >= 30 {
+    if enemy.noticed_frames >= 20 {
         enemy.facing_right = player.pos.x > enemy.pos.x;
         if enemy.facing_right {
             enemy.vel.x = enemy.speed.min(enemy.vel.x + enemy.accel);
@@ -77,13 +77,13 @@ pub fn run(enemy: &mut Enemy, player: &Player) {
     }
 
     // running animation state
-    if enemy.vel.x.abs() > 0. && enemy.vel.y == 0. && !enemy.hurt {
+    if enemy.vel.x.abs() > 0. && enemy.vel.y == 0. {
         if enemy.facing_right && enemy.vel.x < 0. {
-            enemy.anims.set(Anim::new(TURN, 20, false));
+            enemy.anims.new(Anim::new(TURN, 20, false));
         } else if !enemy.facing_right && enemy.vel.x > 0. {
-            enemy.anims.set(Anim::new(TURN, 20, false));
+            enemy.anims.new(Anim::new(TURN, 20, false));
         } else {
-            enemy.anims.set(Anim::new(RUN, 20, true));
+            enemy.anims.new(Anim::new(RUN, 20, true));
         }
     }
 
