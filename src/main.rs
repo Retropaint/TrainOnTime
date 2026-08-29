@@ -253,31 +253,28 @@ pub fn generate_train(game: &mut Game) {
         let idx = room.index;
         let idxs: Vec<i32> = game.train.rooms.iter().map(|room| room.index).collect();
 
-        // generate right room if player came from left side
-        let pos = Vec2::new(825. * idx as f32 - game.camera.x - 400., -100.);
-        let left_rt = Rect::new(pos.x, pos.y, 1., 999.);
+        // room hitbox
+        let padding = 100.;
+        let pos = Vec2::new(825. * idx as f32 - game.camera.x - 400. + padding / 2., 25.);
+        let room_rect = Rect::new(pos.x, pos.y, 825. - padding, 500.);
         if game.debugging {
-            draw_rectangle_lines(pos.x, pos.y, 1., 999., 10., Color::new(0., 0., 1., 1.));
+            let color = Color::new(0.5, 0., 1., 1.);
+            draw_rectangle_lines(pos.x, pos.y, room_rect.w, room_rect.h, 10., color);
         }
-        if game.player.rect.intersect(left_rt) != None {
+
+        // mark player in this room and generate rooms
+        if game.player.rect.intersect(room_rect) != None {
             game.player.room_index = idx;
-            if r == 1 {
+
+            let second_last = game.train.rooms.len() - 3;
+            if game.player.vel.x < 0. && r == 1 {
+                // generate rooms to the left
                 let index = generate_room(-1, &idxs, &mut game.train.rooms, &game.train.room_arm);
                 generate_cleanup(-1, &idxs, game);
                 generate_enemies(&mut game.enemies, &game.enemy_data, index);
                 break;
-            }
-        }
-
-        // generate left room if player came from right side
-        let pos = Vec2::new(825. * idx as f32 - game.camera.x + 400., -100.);
-        let right_rt = Rect::new(pos.x, pos.y, 1., 999.);
-        if game.debugging {
-            draw_rectangle_lines(pos.x, pos.y, 1., 999., 10., Color::new(0., 1., 0., 1.));
-        }
-        if game.player.rect.intersect(right_rt) != None {
-            game.player.room_index = idx;
-            if r > game.train.rooms.len() - 3 {
+            } else if game.player.vel.x > 0. && r > second_last {
+                // generate rooms to the right
                 let index = generate_room(1, &idxs, &mut game.train.rooms, &game.train.room_arm);
                 generate_cleanup(1, &idxs, game);
                 generate_enemies(&mut game.enemies, &game.enemy_data, index);
