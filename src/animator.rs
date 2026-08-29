@@ -13,18 +13,16 @@ pub struct Anim {
     pub smooth: u32,
     pub is_loop: bool,
     pub cycles: u32,
-    pub once: bool,
 }
 
 impl Anim {
-    pub fn new(idx: usize, smooth: u32, is_loop: bool, once: bool) -> Anim {
+    pub fn new(idx: usize, smooth: u32, is_loop: bool) -> Anim {
         Anim {
             idx,
             frame: 0,
             is_loop,
             smooth,
             cycles: 0,
-            once,
         }
     }
 }
@@ -76,7 +74,7 @@ pub fn animation_controller(armature: &mut Armature, anims: &mut Vec<Anim>) {
 
     for anim in anims {
         // skip animations that have more than one cycle and should only be played once
-        if anim.once && anim.cycles > 0 {
+        if !anim.is_loop && anim.cycles > 0 {
             continue;
         }
 

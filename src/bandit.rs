@@ -24,7 +24,7 @@ pub fn run(enemy: &mut Enemy, player: &Player) {
 
     // dead
     if enemy.health <= 0 {
-        enemy.anims.set(Anim::new(DEAD, 20, false, true));
+        enemy.anims.set(Anim::new(DEAD, 0, false));
 
         if enemy.pos.y < GROUND {
             if enemy.vel.y < 10. {
@@ -50,22 +50,22 @@ pub fn run(enemy: &mut Enemy, player: &Player) {
         if enemy.pos.y < GROUND {
             // airborne
             if enemy.vel.y < 0. {
-                enemy.anims.set(Anim::new(JUMP, 20, false, false));
+                enemy.anims.set(Anim::new(JUMP, 20, false));
                 enemy.started_landing = true;
             } else {
-                enemy.anims.set(Anim::new(LAND, 20, false, false));
+                enemy.anims.set(Anim::new(LAND, 20, false));
             }
         } else {
             // grounded
             enemy.anims.remove(LAND);
             if enemy.vel.x.abs() < 0. {
-                enemy.anims.new(Anim::new(IDLE, 10, true, false));
-                enemy.anims.new(Anim::new(BREATH, 0, true, false));
-                enemy.anims.new(Anim::new(BLINK, 0, true, false));
+                enemy.anims.new(Anim::new(IDLE, 10, true));
+                enemy.anims.new(Anim::new(BREATH, 0, true));
+                enemy.anims.new(Anim::new(BLINK, 0, true));
             }
 
             if enemy.started_landing {
-                enemy.anims.new(Anim::new(SQUASH, 0, false, true));
+                enemy.anims.new(Anim::new(SQUASH, 0, false));
                 enemy.started_landing = false;
             }
 
@@ -76,23 +76,23 @@ pub fn run(enemy: &mut Enemy, player: &Player) {
         }
     }
 
+    // running animation state
+    if enemy.vel.x.abs() > 0. && enemy.vel.y == 0. && !enemy.hurt {
+        if enemy.facing_right && enemy.vel.x < 0. {
+            enemy.anims.set(Anim::new(TURN, 20, false));
+        } else if !enemy.facing_right && enemy.vel.x > 0. {
+            enemy.anims.set(Anim::new(TURN, 20, false));
+        } else {
+            enemy.anims.set(Anim::new(RUN, 20, true));
+        }
+    }
+
     if enemy.hurt {
-        enemy.anims.new(Anim::new(HURT, 20, false, true));
+        enemy.anims.new(Anim::new(HURT, 20, false));
         let anims = &mut enemy.anims.anims;
         if anims.iter().find(|anim| anim.idx == HURT).unwrap().cycles == 1 {
             enemy.hurt = false;
             enemy.anims.remove(HURT);
-        }
-    }
-
-    // running animation state
-    if enemy.vel.x.abs() > 0. && enemy.vel.y == 0. && !enemy.hurt {
-        if enemy.facing_right && enemy.vel.x < 0. {
-            enemy.anims.set(Anim::new(TURN, 20, false, true));
-        } else if !enemy.facing_right && enemy.vel.x > 0. {
-            enemy.anims.set(Anim::new(TURN, 20, false, true));
-        } else {
-            enemy.anims.set(Anim::new(RUN, 20, true, false));
         }
     }
 
@@ -108,13 +108,13 @@ pub fn run(enemy: &mut Enemy, player: &Player) {
         let head = bones.iter_mut().find(|bone| bone.name == "Head").unwrap();
         head.scale.y = if looker_pos.x < 0. { -1. } else { 1. };
     } else {
-        enemy.anims.set(Anim::new(IDLE1, 0, true, false));
+        enemy.anims.set(Anim::new(IDLE1, 0, true));
     }
 
     // enemy will notice player if they step in the same room
     if player.room_index == enemy.room_index && enemy.noticed_frames == -1 {
         enemy.noticed_frames = 0;
-        enemy.anims.set(Anim::new(NOTICED, 0, false, true));
+        enemy.anims.set(Anim::new(NOTICED, 0, false));
         enemy.facing_right = player.pos.x > enemy.pos.x;
         enemy.vel.y = -5.;
     }

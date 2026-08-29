@@ -92,10 +92,10 @@ pub fn player_controller(camera: &Vec2, player: &mut Player) {
         }
 
         if player.vel.y < 0. {
-            player.anims.set(Anim::new(JUMP, 20, false, false));
+            player.anims.set(Anim::new(JUMP, 20, false));
             player.started_landing = false;
         } else {
-            player.anims.set(Anim::new(LAND, 20, false, false));
+            player.anims.set(Anim::new(LAND, 20, false));
             if !player.started_landing {
                 player.anims.clear();
                 player.started_landing = true;
@@ -112,25 +112,25 @@ pub fn player_controller(camera: &Vec2, player: &mut Player) {
 
         if is_key_down(KeyCode::D) {
             if player.vel.x < 0. {
-                player.anims.set(Anim::new(TURN, 20, true, false));
+                player.anims.set(Anim::new(TURN, 20, true));
                 player.started_running = false;
             } else {
-                player.anims.set(Anim::new(RUN, 10, true, false));
+                player.anims.set(Anim::new(RUN, 10, true));
             }
         } else if is_key_down(KeyCode::A) {
             if player.vel.x > 0. {
-                player.anims.set(Anim::new(TURN, 20, false, false));
+                player.anims.set(Anim::new(TURN, 20, false));
                 player.started_running = false;
             } else {
-                player.anims.set(Anim::new(RUN, 10, true, false));
+                player.anims.set(Anim::new(RUN, 10, true));
             }
         } else {
             player.anims.remove(LAND);
-            player.anims.new(Anim::new(IDLE, 10, true, false));
-            player.anims.new(Anim::new(BREATH, 0, true, false));
-            player.anims.new(Anim::new(BLINK, 0, true, false));
+            player.anims.new(Anim::new(IDLE, 10, true));
+            player.anims.new(Anim::new(BREATH, 0, true));
+            player.anims.new(Anim::new(BLINK, 0, true));
             if player.started_landing {
-                player.anims.new(Anim::new(SQUASH, 0, false, true));
+                player.anims.new(Anim::new(SQUASH, 0, false));
                 player.started_landing = false;
             }
         }
@@ -139,7 +139,7 @@ pub fn player_controller(camera: &Vec2, player: &mut Player) {
 
     if is_mouse_button_pressed(MouseButton::Left) && player.shot_frame > 20 {
         player.anims.remove(SHOOT);
-        player.anims.new(Anim::new(SHOOT, 0, false, true));
+        player.anims.new(Anim::new(SHOOT, 0, false));
         player.shot = true;
         player.shot_frame = 0;
         play_snd(&player.shot_snd, false, 0.1);

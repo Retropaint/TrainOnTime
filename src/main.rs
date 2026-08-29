@@ -160,28 +160,22 @@ pub fn load_train(train: &mut Train) {
     let rooms_skf = include_bytes!("../assets/trainrooms.skf");
     (train.room_arm, train.room_arm_tex) = load_from_memory(rooms_skf);
 
+    let base_armature = Armature {
+        bones: train.room_arm.bones.clone(),
+        visuals: train.room_arm.visuals.clone(),
+        ..Default::default()
+    };
+
     train.rooms.push(TrainRoom {
-        armature: Armature {
-            bones: train.room_arm.bones.clone(),
-            visuals: train.room_arm.visuals.clone(),
-            ..Default::default()
-        },
+        armature: base_armature.clone(),
         index: -1,
     });
     train.rooms.push(TrainRoom {
-        armature: Armature {
-            bones: train.room_arm.bones.clone(),
-            visuals: train.room_arm.visuals.clone(),
-            ..Default::default()
-        },
+        armature: base_armature.clone(),
         index: 0,
     });
     train.rooms.push(TrainRoom {
-        armature: Armature {
-            bones: train.room_arm.bones.clone(),
-            visuals: train.room_arm.visuals.clone(),
-            ..Default::default()
-        },
+        armature: base_armature.clone(),
         index: 1,
     });
 }
@@ -503,14 +497,12 @@ pub fn shoot(game: &mut Game) {
         }
     }
 
-    if closest_idx == usize::MAX {
-        return;
-    }
-
-    let enemy = &mut game.enemies[closest_idx];
-    enemy.hurt = true;
-    if enemy.health > 0 {
-        enemy.health -= 1;
+    if closest_idx != usize::MAX {
+        let enemy = &mut game.enemies[closest_idx];
+        enemy.hurt = true;
+        if enemy.health > 0 {
+            enemy.health -= 1;
+        }
     }
 }
 
