@@ -40,7 +40,7 @@ pub fn run(enemy: &mut Enemy, player: &Player) {
     }
 
     // chase player
-    if enemy.noticed() {
+    if enemy.noticed_frames >= 30 {
         enemy.facing_right = player.pos.x > enemy.pos.x;
         if enemy.facing_right {
             enemy.vel.x = enemy.speed.min(enemy.vel.x + enemy.accel);
@@ -97,7 +97,7 @@ pub fn run(enemy: &mut Enemy, player: &Player) {
         }
     }
 
-    if enemy.noticed() {
+    if enemy.noticed_frames != -1 {
         // look at player
         let looker = &mut enemy.armature.bones[4];
         looker.pos.x = rel_pos.x * if enemy.facing_right { 1. } else { -1. };
@@ -108,8 +108,8 @@ pub fn run(enemy: &mut Enemy, player: &Player) {
         let bones = &mut enemy.armature.bones;
         let head = bones.iter_mut().find(|bone| bone.name == "Head").unwrap();
         head.scale.y = if looker_pos.x < 0. { -1. } else { 1. };
-    } else if enemy.noticed_frames == 0 {
-        enemy.anims.set(Anim::new(IDLE1, 0, false, true));
+    } else {
+        enemy.anims.set(Anim::new(IDLE1, 0, true, false));
     }
 
     // enemy will notice player if they step in the same room
