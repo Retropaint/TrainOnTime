@@ -474,20 +474,44 @@ pub fn shoot(game: &mut Game) {
         draw_line(start.x, start.y, end.x, end.y, 5., red);
     }
 
+    let mut enemy_idxs = vec![];
+
     for e in 0..game.enemies.len() {
         let enemy = &mut game.enemies[e];
         if enemy.noticed_frames == -1 {
             continue;
         }
 
+        // add this enemy to the list if it was hit
         let real_pos = enemy.pos + enemy.center_offset - game.camera;
         let rect = Rect::new(real_pos.x + 25., real_pos.y + 50., -50., -100.);
         if line_rect_inter(start, end, rect) {
-            enemy.hurt = true;
-            if enemy.health > 0 {
-                enemy.health -= 1;
-            }
+            enemy_idxs.push(e);
         }
+    }
+
+    // get the closest hit enemy, and apply the shot only to them
+    let mut closest_idx = usize::MAX;
+    let mut closest_dist = 9999.;
+    for idx in enemy_idxs {
+        let enemy = &mut game.enemies[idx];
+        let real_pos = enemy.pos;
+        let diff = game.player.pos - real_pos;
+        let dist = (diff.y.powi(2) + diff.x.powi(2)).sqrt();
+        if dist < closest_dist {
+            closest_dist = dist;
+            closest_idx = idx;
+        }
+    }
+
+    if closest_idx == usize::MAX {
+        return;
+    }
+
+    let enemy = &mut game.enemies[closest_idx];
+    enemy.hurt = true;
+    if enemy.health > 0 {
+        enemy.health -= 1;
     }
 }
 
