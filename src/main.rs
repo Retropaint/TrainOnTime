@@ -51,10 +51,12 @@ pub struct Train {
     rooms: Vec<TrainRoom>,
 }
 
+#[derive(Default)]
 pub struct Gold {
     pos: Vec2,
     tex: String,
     room_index: i32,
+    pickup_frame: u32,
 }
 
 #[derive(Default)]
@@ -242,6 +244,9 @@ pub fn gaming(game: &mut Game) {
     let tex = &game.enemy_textures;
     enemies(&game.camera, &game.player, &mut game.enemies, tex);
 
+    // player controller
+    player::player_controller(&game.camera, &mut game.player);
+
     // gold controller
     gold_controller(
         &mut game.gold,
@@ -249,10 +254,8 @@ pub fn gaming(game: &mut Game) {
         &mut game.player,
         &game.camera,
         &mut game.gold_amount,
+        &game.font,
     );
-
-    // player controller
-    player::player_controller(&game.camera, &mut game.player);
 
     // camera controller
     camera(game);
@@ -289,29 +292,42 @@ pub fn gold_controller(
     player: &Player,
     camera: &Vec2,
     amount: &mut u32,
+    font: &Font,
 ) {
     for g in 0..golds.len() {
-        let gold = &golds[g];
+        let gold = &mut golds[g];
         let data = gold_textures.get(&gold.tex).unwrap();
-
-        // render gold
         let pos = gold.pos - *camera;
-        let params = DrawTextureParams {
-            dest_size: Some(Vec2::new(40., 40.)),
-            ..Default::default()
-        };
-        draw_texture_ex(&data.0, pos.x, pos.y, Color::new(1., 1., 1., 1.), params);
 
-        // check if player is touching it
-        let rect = Rect::new(pos.x, pos.y, 40., 40.);
-        if rect.intersect(player.rect) != None {
-            if gold.tex == "coins" {
-                *amount += 100;
+        let value = if gold.tex == "coins" { 100 } else { 0 };
+
+        if gold.pickup_frame < 1 {
+            // render gold
+            let params = DrawTextureParams {
+                dest_size: Some(Vec2::new(40., 40.)),
+                ..Default::default()
+            };
+            draw_texture_ex(&data.0, pos.x, pos.y, Color::new(1., 1., 1., 1.), params);
+
+            // check if player is touching it
+            let rect = Rect::new(pos.x, pos.y, 40., 40.);
+            if rect.intersect(player.rect) != None {
+                *amount += value;
+                play_snd(&data.1, false, 0.1);
+
+                gold.pickup_frame = 1;
             }
-            play_snd(&data.1, false, 0.1);
-
-            golds.remove(g);
-            break;
+        } else {
+            let opacity = (gold.pickup_frame as f32 / 60.).min(1.);
+            let params = TextParams {
+                font: Some(font),
+                font_size: 30,
+                color: Color::new(0.9, 0.9, 0., 1. - opacity),
+                ..Default::default()
+            };
+            gold.pos.y -= 1.;
+            draw_text_ex(format!("+{}", value), pos.x, pos.y, params);
+            gold.pickup_frame += 1;
         }
     }
 }
@@ -413,6 +429,7 @@ pub fn generate_gold(gold: &mut Vec<Gold>, index: i32) {
             pos: Vec2::new(spots[spot] + index as f32 * 825., 560.),
             tex: "coins".to_string(),
             room_index: index,
+            ..Default::default()
         });
         spots.remove(spot);
     }
