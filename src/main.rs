@@ -85,13 +85,13 @@ pub struct Game {
 #[macroquad::main("Train on Time")]
 async fn main() {
     let mut game = Game::default();
-    player::init(&mut game.player);
+    player::init(&mut game.player).await;
     rand::srand(game.frame as u64);
     game.state = GameState::Game;
     game.font = load_ttf_font_from_bytes(include_bytes!("../assets/nandaka_western.ttf")).unwrap();
 
     // load train assets
-    load_train(&mut game.train);
+    load_train(&mut game.train).await;
 
     // load menu
     load_menu(&mut game.menu);
@@ -165,12 +165,16 @@ pub fn load_menu(menu: &mut MainMenu) {
     (menu.sign, menu.sign_texes) = load_from_memory(title_skf);
 }
 
-pub fn load_train(train: &mut Train) {
+pub async fn load_train(train: &mut Train) {
     let wheels_skf = include_bytes!("../assets/trainwheels.skf");
     (train.wheels, train.wheels_tex) = load_from_memory(wheels_skf);
 
     let rooms_skf = include_bytes!("../assets/trainrooms.skf");
     (train.room_arm, train.room_arm_tex) = load_from_memory(rooms_skf);
+
+    let train_snd = load_sound_from_bytes(include_bytes!("../assets/audio/train.ogg"));
+    train.noise = Some(train_snd.await.unwrap());
+    play_snd(train.noise.as_ref().unwrap(), true, 0.1);
 
     let base_armature = Armature {
         bones: train.room_arm.bones.clone(),
