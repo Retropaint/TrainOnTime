@@ -69,6 +69,7 @@ pub struct Game {
     gold: Vec<Gold>,
     gold_textures: HashMap<String, Texture2D>,
     gold_amount: u32,
+    gold_amount_ui: u32,
     font: Font,
 
     train: Train,
@@ -260,6 +261,10 @@ pub fn gaming(game: &mut Game) {
         game.player.shot = false;
     }
 
+    // increment gold_amount_ui to the actual amount
+    let inc_speed = 3;
+    game.gold_amount_ui = (game.gold_amount_ui + inc_speed).min(game.gold_amount);
+
     // UI
     game_ui(&game);
 }
@@ -269,9 +274,10 @@ pub fn game_ui(game: &Game) {
     let params = TextParams {
         font: Some(&game.font),
         font_size: 30,
+        color: Color::new(0.9, 0.9, 0., 1.),
         ..Default::default()
     };
-    let gold = format!("G: {}", game.gold_amount);
+    let gold = format!("G: {}", game.gold_amount_ui);
     draw_text_ex(gold, 10., 70., params);
 }
 
