@@ -53,7 +53,7 @@ pub struct Train {
 
 pub struct Gold {
     pos: Vec2,
-    value: u32,
+    tex: String,
     room_index: i32,
 }
 
@@ -67,7 +67,8 @@ pub struct Game {
     state: GameState,
     camera: Vec2,
     gold: Vec<Gold>,
-    gold_textures: Vec<Texture2D>,
+    gold_textures: HashMap<String, Texture2D>,
+    gold_amount: u32,
 
     train: Train,
     menu: MainMenu,
@@ -93,6 +94,9 @@ async fn main() {
 
     // load menu
     load_menu(&mut game.menu);
+
+    // load gold-related assets
+    load_gold(&mut game.gold, &mut game.gold_textures);
 
     // load enemy data
     enemy_data::load_enemies(&mut game.enemy_data, &mut game.enemy_textures);
@@ -145,6 +149,11 @@ pub fn cheat_key(key: KeyCode, required_step: u32, step: &mut u32) {
             *step = if required_step == 0 { 1 } else { 0 };
         }
     }
+}
+
+pub fn load_gold(gold: &mut Vec<Gold>, gold_textures: &mut HashMap<String, Texture2D>) {
+    let coins = Texture2D::from_file_with_format(include_bytes!("../assets/gold/coins.png"), None);
+    gold_textures.insert("coins".to_string(), coins);
 }
 
 pub fn load_menu(menu: &mut MainMenu) {
@@ -228,6 +237,15 @@ pub fn gaming(game: &mut Game) {
     let tex = &game.enemy_textures;
     enemies(&game.camera, &game.player, &mut game.enemies, tex);
 
+    // gold controller
+    gold_controller(
+        &mut game.gold,
+        &game.gold_textures,
+        &mut game.player,
+        &game.camera,
+        &mut game.gold_amount,
+    );
+
     // player controller
     player::player_controller(&game.camera, &mut game.player);
 
@@ -238,6 +256,39 @@ pub fn gaming(game: &mut Game) {
     if game.player.shot {
         shoot(game);
         game.player.shot = false;
+    }
+}
+
+pub fn gold_controller(
+    golds: &mut Vec<Gold>,
+    gold_textures: &HashMap<String, Texture2D>,
+    player: &Player,
+    camera: &Vec2,
+    amount: &mut u32,
+) {
+    for g in 0..golds.len() {
+        let gold = &golds[g];
+
+        // render gold
+        let tex = gold_textures.get(&gold.tex).unwrap();
+        let pos = gold.pos - *camera;
+        let params = DrawTextureParams {
+            dest_size: Some(Vec2::new(40., 40.)),
+            ..Default::default()
+        };
+        draw_texture_ex(tex, pos.x, pos.y, Color::new(1., 1., 1., 1.), params);
+
+        // check if player is touching it
+        let rect = Rect::new(pos.x, pos.y, 40., 40.);
+        if rect.intersect(player.rect) != None {
+
+            if gold.tex == "coins" {
+                *amount += 100;
+            }
+
+            golds.remove(g);
+            break;
+        }
     }
 }
 
@@ -266,12 +317,14 @@ pub fn generate_train(game: &mut Game) {
                 let index = generate_room(-1, &idxs, &mut game.train.rooms, &game.train.room_arm);
                 generate_cleanup(-1, &idxs, game);
                 generate_enemies(&mut game.enemies, &game.enemy_data, index);
+                generate_gold(&mut game.gold, index);
                 break;
             } else if game.player.vel.x > 0. && r > second_last {
                 // generate rooms to the right
                 let index = generate_room(1, &idxs, &mut game.train.rooms, &game.train.room_arm);
                 generate_cleanup(1, &idxs, game);
                 generate_enemies(&mut game.enemies, &game.enemy_data, index);
+                generate_gold(&mut game.gold, index);
                 break;
             }
         }
@@ -322,6 +375,21 @@ pub fn generate_enemies(enemies: &mut Vec<Enemy>, enemy_data: &Vec<Enemy>, index
         enemies.push(enemy_data[0].clone().init());
         enemies.last_mut().unwrap().pos = Vec2::new(index as f32 * 825. + spots[spot], GROUND);
         enemies.last_mut().unwrap().room_index = index;
+        spots.remove(spot);
+    }
+}
+
+pub fn generate_gold(gold: &mut Vec<Gold>, index: i32) {
+    let amount = (rand::gen_range(0., 1.) * 3. as f32).round() as i32;
+    let mut spots = vec![40., -60., 160., -160.];
+
+    for _ in 0..amount {
+        let spot = (rand::gen_range(0., 1.) * (spots.len() - 1) as f32).round() as usize;
+        gold.push(Gold {
+            pos: Vec2::new(spots[spot] + index as f32 * 825., 560.),
+            tex: "coins".to_string(),
+            room_index: index,
+        });
         spots.remove(spot);
     }
 }
