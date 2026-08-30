@@ -34,7 +34,6 @@ pub struct Player {
     pub armature: Armature,
     pub textures: Vec<Texture2D>,
     pub anims: Anims,
-    pub started_running: bool, // after first running cycle, smooth frames need to be off
     pub started_landing: bool, // reset anim_time when starting to land
 
     // movement
@@ -78,8 +77,6 @@ pub fn player_controller(camera: &Vec2, player: &mut Player) {
         player.vel.x = (-player.max_speed).max(player.vel.x - player.accel);
         player.facing_right = false;
     } else {
-        player.started_running = false;
-
         // stopping velocity
         if player.vel.x > 0. {
             player.vel.x -= player.vel.x.min(1.);
@@ -89,20 +86,15 @@ pub fn player_controller(camera: &Vec2, player: &mut Player) {
     }
 
     if player.pos.y < GROUND {
-        player.started_running = true;
+        player.started_landing = false;
         if player.vel.y < 10. {
             player.vel.y += 0.4;
         }
 
         if player.vel.y < 0. {
             player.anims.set(Anim::new(JUMP, 20, false));
-            player.started_landing = false;
         } else {
             player.anims.set(Anim::new(LAND, 20, false));
-            if !player.started_landing {
-                player.anims.clear();
-                player.started_landing = true;
-            }
         }
     } else {
         player.vel.y = 0.;
@@ -116,14 +108,12 @@ pub fn player_controller(camera: &Vec2, player: &mut Player) {
         if is_key_down(KeyCode::D) {
             if player.vel.x < 0. {
                 player.anims.set(Anim::new(TURN, 20, true));
-                player.started_running = false;
             } else {
                 player.anims.set(Anim::new(RUN, 10, true));
             }
         } else if is_key_down(KeyCode::A) {
             if player.vel.x > 0. {
                 player.anims.set(Anim::new(TURN, 20, false));
-                player.started_running = false;
             } else {
                 player.anims.set(Anim::new(RUN, 10, true));
             }
@@ -132,9 +122,9 @@ pub fn player_controller(camera: &Vec2, player: &mut Player) {
             player.anims.new(Anim::new(IDLE, 10, true));
             player.anims.new(Anim::new(BREATH, 0, true));
             player.anims.new(Anim::new(BLINK, 0, true));
-            if player.started_landing {
+            if !player.started_landing {
                 player.anims.new(Anim::new(SQUASH, 0, false));
-                player.started_landing = false;
+                player.started_landing = true;
             }
         }
     }
