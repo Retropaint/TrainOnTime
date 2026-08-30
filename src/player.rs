@@ -56,6 +56,9 @@ pub fn init(player: &mut Player) {
     };
     player.anim_time = 0;
 
+    // prevent cocking sound from playing on init
+    player.shot_frame = 9999;
+
     (player.armature, player.textures) = load_from_memory(include_bytes!("../assets/haste.skf"));
 }
 
