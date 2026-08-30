@@ -69,6 +69,7 @@ pub struct Game {
     gold: Vec<Gold>,
     gold_textures: HashMap<String, Texture2D>,
     gold_amount: u32,
+    font: Font,
 
     train: Train,
     menu: MainMenu,
@@ -83,6 +84,7 @@ async fn main() {
     player::init(&mut game.player);
     rand::srand(game.frame as u64);
     game.state = GameState::Game;
+    game.font = load_ttf_font_from_bytes(include_bytes!("../assets/nandaka_western.ttf")).unwrap();
 
     let shot = load_sound_from_bytes(include_bytes!("../assets/audio/revolvershot.ogg"));
     let cocking = load_sound_from_bytes(include_bytes!("../assets/audio/revolvercocking.ogg"));
@@ -257,6 +259,20 @@ pub fn gaming(game: &mut Game) {
         shoot(game);
         game.player.shot = false;
     }
+
+    // UI
+    game_ui(&game);
+}
+
+pub fn game_ui(game: &Game) {
+    let window = Vec2::new(screen_width().next_down(), screen_height().next_down());
+    let params = TextParams {
+        font: Some(&game.font),
+        font_size: 30,
+        ..Default::default()
+    };
+    let gold = format!("G: {}", game.gold_amount);
+    draw_text_ex(gold, 10., 70., params);
 }
 
 pub fn gold_controller(
@@ -281,7 +297,6 @@ pub fn gold_controller(
         // check if player is touching it
         let rect = Rect::new(pos.x, pos.y, 40., 40.);
         if rect.intersect(player.rect) != None {
-
             if gold.tex == "coins" {
                 *amount += 100;
             }
