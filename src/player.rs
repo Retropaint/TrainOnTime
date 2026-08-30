@@ -45,7 +45,7 @@ pub struct Player {
     pub shot: bool,
 }
 
-pub fn init(player: &mut Player) {
+pub async fn init(player: &mut Player) {
     *player = Player {
         pos: Vec2::new(0., GROUND),
         accel: 0.3,
@@ -57,6 +57,12 @@ pub fn init(player: &mut Player) {
 
     // prevent cocking sound from playing on init
     player.shot_frame = 9999;
+
+    // load sounds
+    let shot = load_sound_from_bytes(include_bytes!("../assets/audio/revolvershot.ogg"));
+    let cocking = load_sound_from_bytes(include_bytes!("../assets/audio/revolvercocking.ogg"));
+    player.shot_snd = Some(shot.await.unwrap());
+    player.cocking_snd = Some(cocking.await.unwrap());
 
     (player.armature, player.textures) = load_from_memory(include_bytes!("../assets/haste.skf"));
 }

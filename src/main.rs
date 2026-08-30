@@ -49,6 +49,7 @@ pub struct Train {
     wheels_tex: Vec<Texture2D>,
     frame: u32,
     rooms: Vec<TrainRoom>,
+    noise: Option<Sound>,
 }
 
 #[derive(Default)]
@@ -88,11 +89,6 @@ async fn main() {
     rand::srand(game.frame as u64);
     game.state = GameState::Game;
     game.font = load_ttf_font_from_bytes(include_bytes!("../assets/nandaka_western.ttf")).unwrap();
-
-    let shot = load_sound_from_bytes(include_bytes!("../assets/audio/revolvershot.ogg"));
-    let cocking = load_sound_from_bytes(include_bytes!("../assets/audio/revolvercocking.ogg"));
-    game.player.shot_snd = Some(shot.await.unwrap());
-    game.player.cocking_snd = Some(cocking.await.unwrap());
 
     // load train assets
     load_train(&mut game.train);
