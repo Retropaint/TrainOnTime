@@ -135,12 +135,12 @@ pub fn player_controller(camera: &Vec2, player: &mut Player) {
         player.anims.new(Anim::new(SHOOT, 0, false));
         player.shot = true;
         player.shot_frame = 0;
-        play_snd(&player.shot_snd, false, 0.1);
+        play_snd(&player.shot_snd.as_ref().unwrap(), false, 0.1);
     }
 
     // play revolver cocking sound, a few frames before being able to fire
     if player.shot_frame == 15 {
-        play_snd(&player.cocking_snd, false, 0.1);
+        play_snd(&player.cocking_snd.as_ref().unwrap(), false, 0.1);
     }
 
     animation_controller(&mut player.armature, &mut player.anims.anims);

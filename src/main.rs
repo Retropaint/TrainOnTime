@@ -67,7 +67,7 @@ pub struct Game {
     state: GameState,
     camera: Vec2,
     gold: Vec<Gold>,
-    gold_textures: HashMap<String, Texture2D>,
+    gold_data: HashMap<String, (Texture2D, Sound)>,
     gold_amount: u32,
     gold_amount_ui: u32,
     font: Font,
@@ -99,7 +99,7 @@ async fn main() {
     load_menu(&mut game.menu);
 
     // load gold-related assets
-    load_gold(&mut game.gold, &mut game.gold_textures);
+    load_gold(&mut game.gold_data).await;
 
     // load enemy data
     enemy_data::load_enemies(&mut game.enemy_data, &mut game.enemy_textures);
@@ -154,9 +154,11 @@ pub fn cheat_key(key: KeyCode, required_step: u32, step: &mut u32) {
     }
 }
 
-pub fn load_gold(gold: &mut Vec<Gold>, gold_textures: &mut HashMap<String, Texture2D>) {
-    let coins = Texture2D::from_file_with_format(include_bytes!("../assets/gold/coins.png"), None);
-    gold_textures.insert("coins".to_string(), coins);
+pub async fn load_gold(gold_data: &mut HashMap<String, (Texture2D, Sound)>) {
+    let coin_tex =
+        Texture2D::from_file_with_format(include_bytes!("../assets/gold/coins.png"), None);
+    let coin_snd = load_sound_from_bytes(include_bytes!("../assets/audio/coin.ogg"));
+    gold_data.insert("coins".to_string(), (coin_tex, coin_snd.await.unwrap()));
 }
 
 pub fn load_menu(menu: &mut MainMenu) {
@@ -243,7 +245,7 @@ pub fn gaming(game: &mut Game) {
     // gold controller
     gold_controller(
         &mut game.gold,
-        &game.gold_textures,
+        &game.gold_data,
         &mut game.player,
         &game.camera,
         &mut game.gold_amount,
@@ -283,22 +285,22 @@ pub fn game_ui(game: &Game) {
 
 pub fn gold_controller(
     golds: &mut Vec<Gold>,
-    gold_textures: &HashMap<String, Texture2D>,
+    gold_textures: &HashMap<String, (Texture2D, Sound)>,
     player: &Player,
     camera: &Vec2,
     amount: &mut u32,
 ) {
     for g in 0..golds.len() {
         let gold = &golds[g];
+        let data = gold_textures.get(&gold.tex).unwrap();
 
         // render gold
-        let tex = gold_textures.get(&gold.tex).unwrap();
         let pos = gold.pos - *camera;
         let params = DrawTextureParams {
             dest_size: Some(Vec2::new(40., 40.)),
             ..Default::default()
         };
-        draw_texture_ex(tex, pos.x, pos.y, Color::new(1., 1., 1., 1.), params);
+        draw_texture_ex(&data.0, pos.x, pos.y, Color::new(1., 1., 1., 1.), params);
 
         // check if player is touching it
         let rect = Rect::new(pos.x, pos.y, 40., 40.);
@@ -306,6 +308,7 @@ pub fn gold_controller(
             if gold.tex == "coins" {
                 *amount += 100;
             }
+            play_snd(&data.1, false, 0.1);
 
             golds.remove(g);
             break;
@@ -639,6 +642,6 @@ fn line_rect_inter(start: Vec2, end: Vec2, rect: Rect) -> bool {
 }
 
 // wrapper for macroquad::play_sound
-pub fn play_snd(sound: &Option<Sound>, looped: bool, volume: f32) {
-    play_sound(&sound.as_ref().unwrap(), PlaySoundParams { looped, volume });
+pub fn play_snd(sound: &Sound, looped: bool, volume: f32) {
+    play_sound(&sound, PlaySoundParams { looped, volume });
 }
