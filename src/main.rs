@@ -61,6 +61,12 @@ pub struct Gold {
 }
 
 #[derive(Default)]
+pub struct Background {
+    ground: Option<Texture2D>,
+    cacti: Vec<(Texture2D, Vec2)>,
+}
+
+#[derive(Default)]
 pub struct Game {
     player: player::Player,
     enemy_data: Vec<Enemy>,
@@ -74,6 +80,7 @@ pub struct Game {
     gold_amount: u32,
     gold_amount_ui: u32,
     font: Font,
+    background: Background,
 
     train: Train,
     menu: MainMenu,
@@ -89,6 +96,8 @@ async fn main() {
     rand::srand(game.frame as u64);
     game.state = GameState::Game;
     game.font = load_ttf_font_from_bytes(include_bytes!("../assets/nandaka_western.ttf")).unwrap();
+
+    load_background(&mut game.background);
 
     // load train assets
     load_train(&mut game.train).await;
@@ -150,6 +159,19 @@ pub fn cheat_key(key: KeyCode, required_step: u32, step: &mut u32) {
             *step = if required_step == 0 { 1 } else { 0 };
         }
     }
+}
+
+pub fn load_background(bg: &mut Background) {
+    let ground_img = include_bytes!("../assets/background/Background.png");
+    bg.ground = Some(Texture2D::from_file_with_format(ground_img, None));
+
+    let cactus = include_bytes!("../assets/background/Cactus.png");
+    let tex = Texture2D::from_file_with_format(cactus, None);
+    bg.cacti.push((tex, Vec2::new(0., 0.)));
+
+    let cactus = include_bytes!("../assets/background/Cactus 2.png");
+    let tex = Texture2D::from_file_with_format(cactus, None);
+    bg.cacti.push((tex, Vec2::new(0., 0.)));
 }
 
 pub async fn load_gold(gold_data: &mut HashMap<String, (Texture2D, Sound)>) {
@@ -234,6 +256,9 @@ pub fn main_menu(game: &mut Game) {
 }
 
 pub fn gaming(game: &mut Game) {
+    // rendering background
+    render_background(&mut game.background, &game.player.vel);
+
     // rendering train
     render_train_rooms(&mut game.train, &game.camera, Vec2::new(200., 340.));
 
@@ -272,6 +297,34 @@ pub fn gaming(game: &mut Game) {
 
     // UI
     game_ui(&game);
+}
+
+pub fn render_background(bg: &mut Background, player_vel: &Vec2) {
+    let params = DrawTextureParams {
+        dest_size: Some(Vec2::new(screen_width(), 200.)),
+        ..Default::default()
+    };
+    let tex = &bg.ground.as_ref().unwrap();
+    let col = Color::new(1., 1., 1., 1.);
+
+    // draw bg
+    draw_texture_ex(tex, 0., 500., col, params.clone());
+
+    // render cacti
+    for cactus in &mut bg.cacti {
+        let pos = &mut cactus.1;
+        pos.x -= 10. + player_vel.x;
+        let rng = rand::gen_range(0., 1.);
+        if pos.x < -300. {
+            pos.x = screen_width() + (rng * 400.);
+            pos.y = 450. + (rng * 20.);
+        }
+        let params = DrawTextureParams {
+            dest_size: Some(Vec2::new(cactus.0.width() / 5., cactus.0.height() / 5.)),
+            ..Default::default()
+        };
+        draw_texture_ex(&cactus.0, pos.x, pos.y, Color::new(1., 1., 1., 1.), params);
+    }
 }
 
 pub fn game_ui(game: &Game) {
@@ -314,7 +367,6 @@ pub fn gold_controller(
             if rect.intersect(player.rect) != None {
                 *amount += value;
                 play_snd(&data.1, false, 0.1);
-
                 gold.pickup_frame = 1;
             }
         } else {
