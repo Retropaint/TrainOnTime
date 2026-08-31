@@ -674,6 +674,11 @@ pub fn shoot(game: &mut Game) {
         enemy.hurt = true;
         if enemy.health > 0 {
             enemy.health -= 1;
+
+            // knock enemy backward
+            enemy.vel.y = -3.;
+            let is_right = enemy.pos.x > game.player.pos.x;
+            enemy.vel.x = if is_right { 2. } else { -2. };
         }
     }
 }
