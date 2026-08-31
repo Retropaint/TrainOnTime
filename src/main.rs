@@ -332,7 +332,7 @@ pub fn game_ui(game: &Game) {
     let params = TextParams {
         font: Some(&game.font),
         font_size: 30,
-        color: Color::new(0.9, 0.9, 0., 1.),
+        color: Color::new(1., 0.9, 0., 1.),
         ..Default::default()
     };
     let gold = format!("G: {}", game.gold_amount_ui);
@@ -347,6 +347,8 @@ pub fn gold_controller(
     amount: &mut u32,
     font: &Font,
 ) {
+    golds.retain(|gold| gold.pickup_frame < 120);
+
     for g in 0..golds.len() {
         let gold = &mut golds[g];
         let data = gold_textures.get(&gold.tex).unwrap();
@@ -370,11 +372,11 @@ pub fn gold_controller(
                 gold.pickup_frame = 1;
             }
         } else {
-            let opacity = (gold.pickup_frame as f32 / 60.).min(1.);
+            let opacity = (gold.pickup_frame as f32 / 120.).min(1.);
             let params = TextParams {
                 font: Some(font),
                 font_size: 30,
-                color: Color::new(0.9, 0.9, 0., 1. - opacity),
+                color: Color::new(1., 0.9, 0., 1. - opacity),
                 ..Default::default()
             };
             gold.pos.y -= 1.;
@@ -433,7 +435,9 @@ pub fn generate_cleanup(inc: i32, idxs: &Vec<i32>, game: &mut Game) {
 
     // remove idle enemeies that aren't in existing rooms
     game.enemies
-        .retain(|enemy| enemy.noticed_frames >= 0 || allowed.contains(&enemy.room_index))
+        .retain(|enemy| enemy.noticed_frames >= 0 || allowed.contains(&enemy.room_index));
+
+    game.gold.retain(|gold| allowed.contains(&gold.room_index));
 }
 
 pub fn generate_room(
@@ -549,7 +553,14 @@ pub fn enemies(
     enemies: &mut Vec<Enemy>,
     textures: &HashMap<String, Vec<Texture2D>>,
 ) {
-    for enemy in enemies {
+    enemies.retain(|enemy| {
+        let pos = enemy.pos - *camera;
+        !(enemy.health <= 0 && (pos.x < -200. || pos.x > screen_width() + 200.))
+    });
+
+    for e in 0..enemies.len() {
+        let enemy = &mut enemies[e];
+
         // process enemy depending on its type
         if enemy.name == "bandit" {
             bandit::run(enemy, player);
