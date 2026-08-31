@@ -11,7 +11,7 @@ const TURN: usize = 5;
 const LAND: usize = 6;
 const SQUASH: usize = 7;
 const JUMP: usize = 8;
-const SHOOT: usize = 9;
+const ATTACK: usize = 9;
 const HURT: usize = 10;
 const DEAD: usize = 11;
 const IDLE1: usize = 12;
@@ -39,56 +39,77 @@ pub fn run(enemy: &mut Enemy, player: &Player) {
         return;
     }
 
-    // chase player
-    if enemy.noticed_frames >= 20 {
-        enemy.facing_right = player.pos.x > enemy.pos.x;
-        if enemy.facing_right {
-            enemy.vel.x = enemy.speed.min(enemy.vel.x + enemy.accel);
-        } else {
-            enemy.vel.x = (-enemy.speed).max(enemy.vel.x - enemy.accel);
-        }
-
-        if enemy.pos.y < GROUND {
-            // airborne
-            if enemy.vel.y < 0. {
-                enemy.anims.set(Anim::new(JUMP, 20, false));
-                enemy.started_landing = true;
+    if !enemy.attacking {
+        // chase player
+        if enemy.noticed_frames >= 20 {
+            enemy.facing_right = player.pos.x > enemy.pos.x;
+            if enemy.facing_right {
+                enemy.vel.x = enemy.speed.min(enemy.vel.x + enemy.accel);
             } else {
-                enemy.anims.set(Anim::new(LAND, 20, false));
-            }
-        } else {
-            // grounded
-            enemy.anims.remove(LAND);
-            if enemy.vel.x.abs() < 0. {
-                enemy.anims.new(Anim::new(IDLE, 10, true));
-                enemy.anims.new(Anim::new(BREATH, 0, true));
-                enemy.anims.new(Anim::new(BLINK, 0, true));
+                enemy.vel.x = (-enemy.speed).max(enemy.vel.x - enemy.accel);
             }
 
-            if enemy.started_landing {
-                enemy.anims.new(Anim::new(SQUASH, 0, false));
-                enemy.started_landing = false;
-            }
+            if enemy.pos.y < GROUND {
+                // airborne
+                if enemy.vel.y < 0. {
+                    enemy.anims.set(Anim::new(JUMP, 20, false));
+                    enemy.started_landing = true;
+                } else {
+                    enemy.anims.set(Anim::new(LAND, 20, false));
+                }
+            } else {
+                // grounded
+                enemy.anims.remove(LAND);
+                if enemy.vel.x.abs() < 0. {
+                    enemy.anims.new(Anim::new(IDLE, 10, true));
+                    enemy.anims.new(Anim::new(BREATH, 0, true));
+                    enemy.anims.new(Anim::new(BLINK, 0, true));
+                }
 
-            // jump if player is in the air
-            if rel_pos.x.abs() < 100. && rel_pos.y.abs() > 100. {
-                enemy.vel.y = -enemy.jump;
+                if enemy.started_landing {
+                    enemy.anims.new(Anim::new(SQUASH, 0, false));
+                    enemy.started_landing = false;
+                }
+
+                // jump if player is in the air
+                if rel_pos.x.abs() < 200. && rel_pos.y.abs() > 100. {
+                    enemy.vel.y = -enemy.jump;
+                }
             }
         }
-    }
 
-    // running animation state
-    if enemy.vel.x.abs() > 0. && enemy.vel.y == 0. {
-        if enemy.facing_right && enemy.vel.x < 0. {
-            enemy.anims.new(Anim::new(TURN, 20, false));
-        } else if !enemy.facing_right && enemy.vel.x > 0. {
-            enemy.anims.new(Anim::new(TURN, 20, false));
-        } else {
-            enemy.anims.new(Anim::new(RUN, 20, true));
+        // running animation state
+        if enemy.vel.x.abs() > 0. && enemy.vel.y == 0. {
+            if enemy.facing_right && enemy.vel.x < 0. {
+                enemy.anims.new(Anim::new(TURN, 20, false));
+            } else if !enemy.facing_right && enemy.vel.x > 0. {
+                enemy.anims.new(Anim::new(TURN, 20, false));
+            } else {
+                enemy.anims.new(Anim::new(RUN, 20, true));
+            }
+        }
+
+        // attack player if close enough
+        if rel_pos.x.abs() < 100. && !enemy.hurt {
+            enemy.attacking = true;
+            enemy.anims.set(Anim::new(ATTACK, 5, false));
+            enemy.vel.x = 0.;
+        }
+    } else {
+        // attacking player
+        let anims = &enemy.anims.anims;
+        let attack_anim = anims.iter().find(|anim| anim.idx == ATTACK).unwrap();
+        if attack_anim.cycles == 1 {
+            enemy.attacking = false;
+            enemy.anims.clear();
         }
     }
 
     if enemy.hurt {
+        if enemy.attacking {
+            enemy.anims.clear();
+            enemy.attacking = false;
+        }
         enemy.anims.new(Anim::new(HURT, 20, false));
         let anims = &mut enemy.anims.anims;
         if anims.iter().find(|anim| anim.idx == HURT).unwrap().cycles == 1 {
@@ -101,7 +122,7 @@ pub fn run(enemy: &mut Enemy, player: &Player) {
         // look at player
         let looker = &mut enemy.armature.bones[4];
         looker.pos.x = rel_pos.x * if enemy.facing_right { 1. } else { -1. };
-        looker.pos.y = -(rel_pos.y - 350.);
+        looker.pos.y = -(rel_pos.y - 340.);
         let looker_pos = looker.pos;
 
         // flip head when looking the other way

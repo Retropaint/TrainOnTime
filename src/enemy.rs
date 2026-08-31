@@ -14,6 +14,7 @@ pub struct Enemy {
     pub jump_offset: f32,
     pub center_offset: Vec2,
     pub health: u32,
+    pub attacking: bool,
 
     pub started_landing: bool,
     pub hurt: bool,
