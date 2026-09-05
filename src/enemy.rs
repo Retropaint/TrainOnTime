@@ -1,4 +1,7 @@
-use macroquad::{math::Vec2, rand};
+use macroquad::{
+    math::{Rect, Vec2},
+    rand,
+};
 use rusty_skelform::Armature;
 
 use crate::animator::{Anim, Anims};
@@ -15,6 +18,7 @@ pub struct Enemy {
     pub center_offset: Vec2,
     pub health: u32,
     pub attacking: bool,
+    pub attack_rect: Rect,
 
     pub started_landing: bool,
     pub hurt: bool,

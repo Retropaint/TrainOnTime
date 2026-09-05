@@ -29,6 +29,7 @@ pub struct Player {
     pub cocking_snd: Option<Sound>,
     pub shot_frame: u32,
     pub room_index: i32,
+    pub hurt: bool,
 
     // animation states
     pub armature: Armature,
@@ -83,12 +84,7 @@ pub fn player_controller(camera: &Vec2, player: &mut Player) {
         player.vel.x = (-player.max_speed).max(player.vel.x - player.accel);
         player.facing_right = false;
     } else {
-        // stopping velocity
-        if player.vel.x > 0. {
-            player.vel.x -= player.vel.x.min(1.);
-        } else if player.vel.x < 0. {
-            player.vel.x -= player.vel.x.max(-1.);
-        }
+        go_to_zero(&mut player.vel.x, 1.);
     }
 
     if player.pos.y < GROUND {

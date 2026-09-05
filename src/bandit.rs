@@ -17,7 +17,7 @@ const DEAD: usize = 11;
 const IDLE1: usize = 12;
 const NOTICED: usize = 13;
 
-pub fn run(enemy: &mut Enemy, player: &Player) {
+pub fn run(enemy: &mut Enemy, player: &Player, cheats: &Cheats, camera: &Vec2) {
     let rel_pos = player.pos - enemy.pos;
 
     animation_controller(&mut enemy.armature, &mut enemy.anims.anims);
@@ -73,7 +73,7 @@ pub fn run(enemy: &mut Enemy, player: &Player) {
 
                 // jump if player is in the air
                 if rel_pos.x.abs() < 200. && rel_pos.y.abs() > 100. {
-                    enemy.vel.y = -enemy.jump;
+                    //enemy.vel.y = -enemy.jump;
                 }
             }
         }
@@ -103,13 +103,29 @@ pub fn run(enemy: &mut Enemy, player: &Player) {
             enemy.attacking = false;
             enemy.anims.clear();
         }
+
+        let pos = Vec2::new(enemy.pos.x - camera.x, enemy.pos.y - camera.y);
+        let attack_rect = Rect::new(pos.x, pos.y - 200., 100., 200.);
+
+        if cheats.debug.active {
+            draw_rectangle_lines(
+                attack_rect.x,
+                attack_rect.y,
+                attack_rect.w,
+                attack_rect.h,
+                5.,
+                Color::new(1., 0., 0., 1.),
+            );
+        }
     }
 
     if enemy.hurt {
+        // stop attacking
         if enemy.attacking {
             enemy.anims.clear();
             enemy.attacking = false;
         }
+
         enemy.anims.new(Anim::new(HURT, 20, false));
         let anims = &mut enemy.anims.anims;
         if anims.iter().find(|anim| anim.idx == HURT).unwrap().cycles == 1 {

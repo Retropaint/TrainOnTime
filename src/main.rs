@@ -67,6 +67,17 @@ pub struct Background {
 }
 
 #[derive(Default)]
+pub struct Cheats {
+    debug: Cheat,
+}
+
+#[derive(Default)]
+pub struct Cheat {
+    step: u32,
+    active: bool,
+}
+
+#[derive(Default)]
 pub struct Game {
     player: player::Player,
     enemy_data: Vec<Enemy>,
@@ -75,6 +86,7 @@ pub struct Game {
     frame: u32,
     state: GameState,
     camera: Vec2,
+    camera_offset: Vec2,
     gold: Vec<Gold>,
     gold_data: HashMap<String, (Texture2D, Sound)>,
     gold_amount: u32,
@@ -85,8 +97,7 @@ pub struct Game {
     train: Train,
     menu: MainMenu,
 
-    debug_cheat: u32,
-    debugging: bool,
+    cheats: Cheats,
 }
 
 #[macroquad::main("Train on Time")]
@@ -133,15 +144,15 @@ async fn main() {
         // DEBUG cheat code
         let cheat = vec![KC::D, KC::E, KC::B, KC::U, KC::G];
         for c in 0..cheat.len() {
-            cheat_key(cheat[c], c as u32, &mut game.debug_cheat);
+            cheat_key(cheat[c], c as u32, &mut game.cheats.debug.step);
         }
-        if game.debug_cheat == 5 {
-            game.debug_cheat = 0;
-            game.debugging = !game.debugging;
+        if game.cheats.debug.step == 5 {
+            game.cheats.debug.step = 0;
+            game.cheats.debug.active = !game.cheats.debug.active;
             game.player.debugging = !game.player.debugging;
         }
 
-        if game.debugging {
+        if game.cheats.debug.active {
             debugging(&game);
         }
 
@@ -206,15 +217,7 @@ pub async fn load_train(train: &mut Train) {
 
     train.rooms.push(TrainRoom {
         armature: base_armature.clone(),
-        index: -1,
-    });
-    train.rooms.push(TrainRoom {
-        armature: base_armature.clone(),
         index: 0,
-    });
-    train.rooms.push(TrainRoom {
-        armature: base_armature.clone(),
-        index: 1,
     });
 }
 
@@ -267,7 +270,8 @@ pub fn gaming(game: &mut Game) {
 
     // enemy controllers
     let tex = &game.enemy_textures;
-    enemies(&game.camera, &game.player, &mut game.enemies, tex);
+    let enemies = &mut game.enemies;
+    process_enemies(&game.camera, &game.player, enemies, tex, &game.cheats);
 
     // player controller
     player::player_controller(&game.camera, &mut game.player);
@@ -392,11 +396,25 @@ pub fn generate_train(game: &mut Game) {
         let idx = room.index;
         let idxs: Vec<i32> = game.train.rooms.iter().map(|room| room.index).collect();
 
+        // load first set of rooms on load
+        if game.train.rooms.len() == 1 {
+            let index = generate_room(-1, &idxs, &mut game.train.rooms, &game.train.room_arm);
+            generate_cleanup(-1, &idxs, game);
+            generate_enemies(&mut game.enemies, &game.enemy_data, index);
+            generate_gold(&mut game.gold, index);
+
+            let index = generate_room(1, &idxs, &mut game.train.rooms, &game.train.room_arm);
+            generate_cleanup(1, &idxs, game);
+            generate_enemies(&mut game.enemies, &game.enemy_data, index);
+            generate_gold(&mut game.gold, index);
+            break;
+        }
+
         // room hitbox
         let padding = 100.;
         let pos = Vec2::new(825. * idx as f32 - game.camera.x - 400. + padding / 2., 25.);
         let room_rect = Rect::new(pos.x, pos.y, 825. - padding, 500.);
-        if game.debugging {
+        if game.cheats.debug.active {
             let color = Color::new(0.5, 0., 1., 1.);
             draw_rectangle_lines(pos.x, pos.y, room_rect.w, room_rect.h, 10., color);
         }
@@ -494,7 +512,7 @@ pub fn generate_gold(gold: &mut Vec<Gold>, index: i32) {
 pub fn render_train_wheels(train: &mut Train, camera: &Vec2, pos: Vec2) {
     for i in 0..2 {
         let options = &ConstructOptions {
-            position: Vec2::new((i as f32 * 375.) - camera.x + pos.x, camera.y + pos.y),
+            position: Vec2::new(pos.x - (i as f32 * 375.) - camera.x, pos.y - camera.y),
             scale: Vec2::new(0.3, 0.3),
             ..Default::default()
         };
@@ -531,7 +549,7 @@ pub fn render_train_rooms(train: &mut Train, camera: &Vec2, pos: Vec2) {
         let styles = &vec![&train.room_arm.styles[0]];
         draw(bones, &train.room_arm.visuals, &train.room_arm_tex, styles);
 
-        let pos = Vec2::new(825. * room.index as f32 - 210., pos.y + 170.);
+        let pos = Vec2::new(825. * room.index as f32 + 175., pos.y + 375.);
         render_train_wheels(train, &camera, pos);
     }
 
@@ -543,15 +561,20 @@ pub fn camera(game: &mut Game) {
     game.camera.x = game.player.pos.x;
     game.camera.y = 600.;
     game.camera.y -= 200.;
+    game.camera -= game.camera_offset;
+
+    go_to_zero(&mut game.camera_offset.x, 0.5);
+    go_to_zero(&mut game.camera_offset.y, 0.5);
 
     game.camera -= window / 2.;
 }
 
-pub fn enemies(
+pub fn process_enemies(
     camera: &Vec2,
     player: &Player,
     enemies: &mut Vec<Enemy>,
     textures: &HashMap<String, Vec<Texture2D>>,
+    cheats: &Cheats,
 ) {
     enemies.retain(|enemy| {
         let pos = enemy.pos - *camera;
@@ -563,7 +586,7 @@ pub fn enemies(
 
         // process enemy depending on its type
         if enemy.name == "bandit" {
-            bandit::run(enemy, player);
+            bandit::run(enemy, player, cheats, camera);
         }
 
         // general enemy stuff
@@ -612,7 +635,7 @@ pub fn debugging(game: &Game) {
     for enemy in &game.enemies {
         let real_pos = enemy.pos + enemy.center_offset - game.camera;
         let rect = Rect::new(real_pos.x + 25., real_pos.y + 50., -50., -100.);
-        if game.debugging {
+        if game.cheats.debug.active {
             let red = Color::new(1., 0., 0., 1.);
             draw_rectangle_lines(rect.x, rect.y, rect.w, rect.h, 5., red);
         }
@@ -634,7 +657,7 @@ pub fn shoot(game: &mut Game) {
     let start = real_pos;
     end += start;
 
-    if game.debugging {
+    if game.cheats.debug.active {
         let red = Color::new(1., 0., 0., 1.);
         draw_line(start.x, start.y, end.x, end.y, 5., red);
     }
@@ -681,6 +704,8 @@ pub fn shoot(game: &mut Game) {
             enemy.vel.x = if is_right { 2. } else { -2. };
         }
     }
+
+    game.camera_offset.y = -5.;
 }
 
 fn line_rect_inter(start: Vec2, end: Vec2, rect: Rect) -> bool {
@@ -729,4 +754,12 @@ fn line_rect_inter(start: Vec2, end: Vec2, rect: Rect) -> bool {
 // wrapper for macroquad::play_sound
 pub fn play_snd(sound: &Sound, looped: bool, volume: f32) {
     play_sound(&sound, PlaySoundParams { looped, volume });
+}
+
+pub fn go_to_zero(value: &mut f32, speed: f32) {
+    if *value > 0. {
+        *value -= value.min(speed);
+    } else if *value < 0. {
+        *value -= value.max(-speed);
+    }
 }
