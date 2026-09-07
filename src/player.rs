@@ -192,3 +192,5 @@ pub fn player_controller(camera: &Vec2, player: &mut Player) {
     player.anim_time += 1;
     player.shot_frame += 1;
 }
+
+pub fn process_enemy_attacks(enemies: &mut Vec<Enemy>) {}

@@ -56,6 +56,7 @@ pub struct Train {
 pub struct Gold {
     pos: Vec2,
     tex: String,
+    gravity: f32,
     room_index: i32,
     pickup_frame: u32,
 }
@@ -271,10 +272,19 @@ pub fn gaming(game: &mut Game) {
     // enemy controllers
     let tex = &game.enemy_textures;
     let enemies = &mut game.enemies;
-    process_enemies(&game.camera, &game.player, enemies, tex, &game.cheats);
+    enemy_controller(&game.camera, &game.player, enemies, tex, &game.cheats);
 
     // player controller
     player::player_controller(&game.camera, &mut game.player);
+
+    // generate gold from dead enemies
+    for enemy in &mut game.enemies {
+        if enemy.dead_gold || enemy.health > 0 {
+            continue;
+        }
+
+        enemy.dead_gold = true;
+    }
 
     // gold controller
     gold_controller(
@@ -375,6 +385,16 @@ pub fn gold_controller(
                 play_snd(&data.1, false, 0.1);
                 gold.pickup_frame = 1;
             }
+
+            // gravity
+            let ground_offset = 40.;
+            if gold.pos.y < GROUND - ground_offset {
+                gold.gravity += 1.;
+            } else {
+                gold.gravity = 0.;
+            }
+
+            gold.pos.y += gold.gravity;
         } else {
             let opacity = (gold.pickup_frame as f32 / 120.).min(1.);
             let params = TextParams {
@@ -391,6 +411,15 @@ pub fn gold_controller(
 }
 
 pub fn generate_train(game: &mut Game) {
+    macro_rules! generate {
+        ($idx:expr, $idxs:expr) => {
+            let index = generate_room($idx, $idxs, &mut game.train.rooms, &game.train.room_arm);
+            generate_cleanup($idx, $idxs, game);
+            generate_enemies(&mut game.enemies, &game.enemy_data, index);
+            generate_gold(&mut game.gold, index);
+        };
+    }
+
     for r in 0..game.train.rooms.len() {
         let room = &mut game.train.rooms[r];
         let idx = room.index;
@@ -398,15 +427,8 @@ pub fn generate_train(game: &mut Game) {
 
         // load first set of rooms on load
         if game.train.rooms.len() == 1 {
-            let index = generate_room(-1, &idxs, &mut game.train.rooms, &game.train.room_arm);
-            generate_cleanup(-1, &idxs, game);
-            generate_enemies(&mut game.enemies, &game.enemy_data, index);
-            generate_gold(&mut game.gold, index);
-
-            let index = generate_room(1, &idxs, &mut game.train.rooms, &game.train.room_arm);
-            generate_cleanup(1, &idxs, game);
-            generate_enemies(&mut game.enemies, &game.enemy_data, index);
-            generate_gold(&mut game.gold, index);
+            generate!(-1, &idxs);
+            generate!(1, &idxs);
             break;
         }
 
@@ -426,17 +448,11 @@ pub fn generate_train(game: &mut Game) {
             let second_last = game.train.rooms.len() - 3;
             if game.player.vel.x < 0. && r == 1 {
                 // generate rooms to the left
-                let index = generate_room(-1, &idxs, &mut game.train.rooms, &game.train.room_arm);
-                generate_cleanup(-1, &idxs, game);
-                generate_enemies(&mut game.enemies, &game.enemy_data, index);
-                generate_gold(&mut game.gold, index);
+                generate!(-1, &idxs);
                 break;
             } else if game.player.vel.x > 0. && r > second_last {
                 // generate rooms to the right
-                let index = generate_room(1, &idxs, &mut game.train.rooms, &game.train.room_arm);
-                generate_cleanup(1, &idxs, game);
-                generate_enemies(&mut game.enemies, &game.enemy_data, index);
-                generate_gold(&mut game.gold, index);
+                generate!(1, &idxs);
                 break;
             }
         }
@@ -569,13 +585,14 @@ pub fn camera(game: &mut Game) {
     game.camera -= window / 2.;
 }
 
-pub fn process_enemies(
+pub fn enemy_controller(
     camera: &Vec2,
     player: &Player,
     enemies: &mut Vec<Enemy>,
     textures: &HashMap<String, Vec<Texture2D>>,
     cheats: &Cheats,
 ) {
+    // remove dead enemies that are off-screen
     enemies.retain(|enemy| {
         let pos = enemy.pos - *camera;
         !(enemy.health <= 0 && (pos.x < -200. || pos.x > screen_width() + 200.))

@@ -20,6 +20,9 @@ pub struct Enemy {
     pub attacking: bool,
     pub attack_rect: Rect,
 
+    // generates gold once, after death
+    pub dead_gold: bool,
+
     pub started_landing: bool,
     pub hurt: bool,
     pub facing_right: bool,
