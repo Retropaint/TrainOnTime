@@ -17,7 +17,12 @@ const DEAD: usize = 11;
 const IDLE1: usize = 12;
 const NOTICED: usize = 13;
 
-pub fn run(enemy: &mut Enemy, player: &Player, cheats: &Cheats, camera: &Vec2) {
+pub fn run(
+    enemy: &mut Enemy,
+    player: &mut Player,
+    cheats: &Cheats,
+    camera: &Vec2,
+) {
     let rel_pos = player.pos - enemy.pos;
 
     animation_controller(&mut enemy.armature, &mut enemy.anims.anims);
@@ -106,6 +111,10 @@ pub fn run(enemy: &mut Enemy, player: &Player, cheats: &Cheats, camera: &Vec2) {
 
         let pos = Vec2::new(enemy.pos.x - camera.x, enemy.pos.y - camera.y);
         let attack_rect = Rect::new(pos.x, pos.y - 200., 100., 200.);
+
+        if attack_rect.intersect(player.rect) != None {
+            player.hurt(enemy.pos);
+        }
 
         if cheats.debug.active {
             draw_rectangle_lines(

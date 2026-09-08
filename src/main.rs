@@ -104,7 +104,7 @@ pub struct Game {
 #[macroquad::main("Train on Time")]
 async fn main() {
     let mut game = Game::default();
-    player::init(&mut game.player).await;
+    game.player.init().await;
     rand::srand(game.frame as u64);
     game.state = GameState::Game;
     game.font = load_ttf_font_from_bytes(include_bytes!("../assets/nandaka_western.ttf")).unwrap();
@@ -270,9 +270,13 @@ pub fn gaming(game: &mut Game) {
     generate_train(game);
 
     // enemy controllers
-    let tex = &game.enemy_textures;
-    let enemies = &mut game.enemies;
-    enemy_controller(&game.camera, &game.player, enemies, tex, &game.cheats);
+    enemy_controller(
+        &game.camera,
+        &mut game.player,
+        &mut game.enemies,
+        &game.enemy_textures,
+        &game.cheats,
+    );
 
     // player controller
     player::player_controller(&game.camera, &mut game.player);
@@ -587,7 +591,7 @@ pub fn camera(game: &mut Game) {
 
 pub fn enemy_controller(
     camera: &Vec2,
-    player: &Player,
+    player: &mut Player,
     enemies: &mut Vec<Enemy>,
     textures: &HashMap<String, Vec<Texture2D>>,
     cheats: &Cheats,

@@ -17,6 +17,7 @@ const LAND: usize = 6;
 const SQUASH: usize = 7;
 const JUMP: usize = 8;
 const SHOOT: usize = 9;
+const HURT: usize = 10;
 
 #[derive(Default)]
 pub struct Player {
@@ -29,7 +30,9 @@ pub struct Player {
     pub cocking_snd: Option<Sound>,
     pub shot_frame: u32,
     pub room_index: i32,
+
     pub hurt: bool,
+    pub hurt_frame: u32,
 
     // animation states
     pub armature: Armature,
@@ -46,26 +49,42 @@ pub struct Player {
     pub shot: bool,
 }
 
-pub async fn init(player: &mut Player) {
-    *player = Player {
-        pos: Vec2::new(0., GROUND),
-        accel: 0.3,
-        max_speed: 6.,
-        jump: 12.,
-        ..Default::default()
-    };
-    player.anim_time = 0;
+impl Player {
+    pub fn hurt(&mut self, enemy_pos: Vec2) {
+        if self.hurt_frame < 90 {
+            return;
+        }
+        self.hurt = true;
+        self.hurt_frame = 0;
+        self.pos.y = GROUND - 1.;
+        self.vel.y = -5.;
+        self.anims.set(Anim::new(HURT, 0, false));
+        self.vel.x += if enemy_pos.x < self.pos.x { 5. } else { -5. };
+    }
 
-    // prevent cocking sound from playing on init
-    player.shot_frame = 9999;
+    pub async fn init(&mut self) {
+        *self = Player {
+            pos: Vec2::new(0., GROUND),
+            accel: 0.3,
+            max_speed: 6.,
+            jump: 12.,
+            ..Default::default()
+        };
+        self.anim_time = 0;
 
-    // load sounds
-    let shot = load_sound_from_bytes(include_bytes!("../assets/audio/revolvershot.ogg"));
-    let cocking = load_sound_from_bytes(include_bytes!("../assets/audio/revolvercocking.ogg"));
-    player.shot_snd = Some(shot.await.unwrap());
-    player.cocking_snd = Some(cocking.await.unwrap());
+        // prevent cocking sound from playing on init
+        self.shot_frame = 999;
 
-    (player.armature, player.textures) = load_from_memory(include_bytes!("../assets/haste.skf"));
+        self.hurt_frame = 999;
+
+        // load sounds
+        let shot = load_sound_from_bytes(include_bytes!("../assets/audio/revolvershot.ogg"));
+        let cocking = load_sound_from_bytes(include_bytes!("../assets/audio/revolvercocking.ogg"));
+        self.shot_snd = Some(shot.await.unwrap());
+        self.cocking_snd = Some(cocking.await.unwrap());
+
+        (self.armature, self.textures) = load_from_memory(include_bytes!("../assets/haste.skf"));
+    }
 }
 
 pub fn player_controller(camera: &Vec2, player: &mut Player) {
@@ -77,14 +96,19 @@ pub fn player_controller(camera: &Vec2, player: &mut Player) {
         player.anims.clear();
     }
 
-    if is_key_down(KeyCode::D) {
-        player.vel.x = player.max_speed.min(player.vel.x + player.accel);
-        player.facing_right = true;
-    } else if is_key_down(KeyCode::A) {
-        player.vel.x = (-player.max_speed).max(player.vel.x - player.accel);
-        player.facing_right = false;
-    } else {
-        go_to_zero(&mut player.vel.x, 1.);
+    if !player.hurt {
+        player.anims.remove(HURT);
+        if is_key_down(KeyCode::D) {
+            player.vel.x = player.max_speed.min(player.vel.x + player.accel);
+            player.facing_right = true;
+        } else if is_key_down(KeyCode::A) {
+            player.vel.x = (-player.max_speed).max(player.vel.x - player.accel);
+            player.facing_right = false;
+        } else {
+            go_to_zero(&mut player.vel.x, 1.);
+        }
+    } else if player.hurt_frame > 30 {
+        player.hurt = false;
     }
 
     if player.pos.y < GROUND {
@@ -93,40 +117,44 @@ pub fn player_controller(camera: &Vec2, player: &mut Player) {
             player.vel.y += 0.4;
         }
 
-        if player.vel.y < 0. {
-            player.anims.set(Anim::new(JUMP, 20, false));
-        } else {
-            player.anims.set(Anim::new(LAND, 20, false));
+        if !player.hurt {
+            if player.vel.y < 0. {
+                player.anims.set(Anim::new(JUMP, 20, false));
+            } else {
+                player.anims.set(Anim::new(LAND, 20, false));
+            }
         }
     } else {
         player.vel.y = 0.;
 
-        if is_key_pressed(KeyCode::D) || is_key_pressed(KeyCode::A) {
-            player.anims.clear();
-        } else if is_key_released(KeyCode::D) || is_key_released(KeyCode::A) {
-            player.anims.clear();
-        }
+        if !player.hurt {
+            if is_key_pressed(KeyCode::D) || is_key_pressed(KeyCode::A) {
+                player.anims.clear();
+            } else if is_key_released(KeyCode::D) || is_key_released(KeyCode::A) {
+                player.anims.clear();
+            }
 
-        if is_key_down(KeyCode::D) {
-            if player.vel.x < 0. {
-                player.anims.set(Anim::new(TURN, 20, true));
+            if is_key_down(KeyCode::D) {
+                if player.vel.x < 0. {
+                    player.anims.set(Anim::new(TURN, 20, true));
+                } else {
+                    player.anims.set(Anim::new(RUN, 10, true));
+                }
+            } else if is_key_down(KeyCode::A) {
+                if player.vel.x > 0. {
+                    player.anims.set(Anim::new(TURN, 20, false));
+                } else {
+                    player.anims.set(Anim::new(RUN, 10, true));
+                }
             } else {
-                player.anims.set(Anim::new(RUN, 10, true));
-            }
-        } else if is_key_down(KeyCode::A) {
-            if player.vel.x > 0. {
-                player.anims.set(Anim::new(TURN, 20, false));
-            } else {
-                player.anims.set(Anim::new(RUN, 10, true));
-            }
-        } else {
-            player.anims.remove(LAND);
-            player.anims.new(Anim::new(IDLE, 10, true));
-            player.anims.new(Anim::new(BREATH, 0, true));
-            player.anims.new(Anim::new(BLINK, 0, true));
-            if !player.started_landing {
-                player.anims.new(Anim::new(SQUASH, 0, false));
-                player.started_landing = true;
+                player.anims.remove(LAND);
+                player.anims.new(Anim::new(IDLE, 10, true));
+                player.anims.new(Anim::new(BREATH, 0, true));
+                player.anims.new(Anim::new(BLINK, 0, true));
+                if !player.started_landing {
+                    player.anims.new(Anim::new(SQUASH, 0, false));
+                    player.started_landing = true;
+                }
             }
         }
     }
@@ -147,7 +175,7 @@ pub fn player_controller(camera: &Vec2, player: &mut Player) {
 
     animation_controller(&mut player.armature, &mut player.anims.anims);
 
-    // follow mouse
+    // head follows mouse
     let dir = if player.facing_right { 1. } else { -1. };
     let real_pos = Vec2::new(player.pos.x - camera.x, player.pos.y - camera.y);
     let rel_mouse = Vec2::new(
@@ -165,9 +193,12 @@ pub fn player_controller(camera: &Vec2, player: &mut Player) {
     let head = bones.iter_mut().find(|bone| bone.name == "Head").unwrap();
     head.scale.y = if rel_mouse.x < 0. { -1. } else { 1. };
 
+    // arm follows mouse
     let arm_idx = bones.iter_mut().position(|bone| bone.name == "Right Arm");
     let arm = &mut bones[arm_idx.unwrap()];
     arm.scale.x = if rel_mouse.x < 0. { -1. } else { 1. };
+
+    // constructing and drawing player
 
     let position = Vec2::new(player.pos.x - camera.x, player.pos.y - camera.y);
     let options = &rusty_skelform_macroquad::ConstructOptions {
@@ -177,9 +208,12 @@ pub fn player_controller(camera: &Vec2, player: &mut Player) {
     };
     construct(&mut player.armature, options);
 
+    // draw player, keeping in mind hurt frames for flickering
     let bones = &mut player.armature.constructed_bones;
     let style = &vec![&player.armature.styles[0]];
-    draw(bones, &player.armature.visuals, &player.textures, style);
+    if player.hurt_frame > 90 || player.hurt_frame % 3 == 0 {
+        draw(bones, &player.armature.visuals, &player.textures, style);
+    }
 
     let pos = Vec2::new(player.pos.x - camera.x, player.pos.y - camera.y);
     player.rect = Rect::new(pos.x - 25., pos.y - 100., 75., 100.);
@@ -191,6 +225,5 @@ pub fn player_controller(camera: &Vec2, player: &mut Player) {
 
     player.anim_time += 1;
     player.shot_frame += 1;
+    player.hurt_frame += 1;
 }
-
-pub fn process_enemy_attacks(enemies: &mut Vec<Enemy>) {}
