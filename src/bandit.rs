@@ -17,12 +17,7 @@ const DEAD: usize = 11;
 const IDLE1: usize = 12;
 const NOTICED: usize = 13;
 
-pub fn run(
-    enemy: &mut Enemy,
-    player: &mut Player,
-    cheats: &Cheats,
-    camera: &Vec2,
-) {
+pub fn run(enemy: &mut Enemy, player: &mut Player, cheats: &Cheats, camera: &Vec2) {
     let rel_pos = player.pos - enemy.pos;
 
     animation_controller(&mut enemy.armature, &mut enemy.anims.anims);
@@ -97,6 +92,7 @@ pub fn run(
         // attack player if close enough
         if rel_pos.x.abs() < 100. && !enemy.hurt {
             enemy.attacking = true;
+            enemy.attack_frame = 0;
             enemy.anims.set(Anim::new(ATTACK, 5, false));
             enemy.vel.x = 0.;
         }
@@ -109,10 +105,11 @@ pub fn run(
             enemy.anims.clear();
         }
 
+        // create attack rect, and hurt player if touching
         let pos = Vec2::new(enemy.pos.x - camera.x, enemy.pos.y - camera.y);
-        let attack_rect = Rect::new(pos.x, pos.y - 200., 100., 200.);
-
-        if attack_rect.intersect(player.rect) != None {
+        let left = if enemy.facing_right { 0. } else { 100. };
+        let attack_rect = Rect::new(pos.x - left, pos.y - 100., 100., 100.);
+        if attack_rect.intersect(player.rect) != None && enemy.attack_frame > 20 {
             player.hurt(enemy.pos);
         }
 
@@ -181,4 +178,5 @@ pub fn run(
     if enemy.noticed_frames >= 0 {
         enemy.noticed_frames += 1;
     }
+    enemy.attack_frame += 1;
 }

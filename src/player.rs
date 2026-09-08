@@ -56,10 +56,12 @@ impl Player {
         }
         self.hurt = true;
         self.hurt_frame = 0;
-        self.pos.y = GROUND - 1.;
+        if self.pos.y >= GROUND {
+            self.pos.y = GROUND - 1.;
+        }
         self.vel.y = -5.;
         self.anims.set(Anim::new(HURT, 0, false));
-        self.vel.x += if enemy_pos.x < self.pos.x { 5. } else { -5. };
+        self.vel.x = if enemy_pos.x < self.pos.x { 5. } else { -5. };
     }
 
     pub async fn init(&mut self) {

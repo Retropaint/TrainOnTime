@@ -18,6 +18,7 @@ pub struct Enemy {
     pub center_offset: Vec2,
     pub health: u32,
     pub attacking: bool,
+    pub attack_frame: u32,
     pub attack_rect: Rect,
 
     // generates gold once, after death
