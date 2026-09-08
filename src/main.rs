@@ -278,6 +278,11 @@ pub fn gaming(game: &mut Game) {
         &game.cheats,
     );
 
+    if game.player.hurt && game.player.hurt_frame == 0 {
+        let dir = if game.player.vel.x > 0. { -1. } else { 1. };
+        game.camera_offset = Vec2::new(30. * dir, -10.);
+    }
+
     // player controller
     player::player_controller(&game.camera, &mut game.player);
 
@@ -583,7 +588,7 @@ pub fn camera(game: &mut Game) {
     game.camera.y -= 200.;
     game.camera -= game.camera_offset;
 
-    go_to_zero(&mut game.camera_offset.x, 0.5);
+    go_to_zero(&mut game.camera_offset.x, 0.3);
     go_to_zero(&mut game.camera_offset.y, 0.5);
 
     game.camera -= window / 2.;
