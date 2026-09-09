@@ -725,9 +725,10 @@ pub fn shoot(game: &mut Game) {
             enemy.health -= 1;
 
             // knock enemy backward
-            enemy.vel.y = -3.;
+            enemy.vel.y = -4.;
+            enemy.pos.y = GROUND - 1.;
             let is_right = enemy.pos.x > game.player.pos.x;
-            enemy.vel.x = if is_right { 2. } else { -2. };
+            enemy.vel.x = if is_right { 3. } else { -3. };
         }
     }
 
