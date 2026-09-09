@@ -22,17 +22,19 @@ pub fn run(enemy: &mut Enemy, player: &mut Player, cheats: &Cheats, camera: &Vec
 
     animation_controller(&mut enemy.armature, &mut enemy.anims.anims);
 
+    if enemy.pos.y < GROUND {
+        // airborne
+        if enemy.vel.y < 10. {
+            enemy.vel.y += 0.4;
+        }
+    } else {
+        // grounded
+        enemy.vel.y = 0.;
+    }
+
     // dead
     if enemy.health <= 0 {
         enemy.anims.set(Anim::new(DEAD, 0, false));
-
-        if enemy.pos.y < GROUND {
-            if enemy.vel.y < 10. {
-                enemy.vel.y += 0.4;
-            }
-        } else {
-            enemy.vel.y = 0.;
-        }
 
         enemy.vel.x = 0.;
         enemy.pos.y += enemy.vel.y;
@@ -164,16 +166,6 @@ pub fn run(enemy: &mut Enemy, player: &mut Player, cheats: &Cheats, camera: &Vec
     }
 
     enemy.pos += enemy.vel;
-
-    if enemy.pos.y < GROUND {
-        // airborne
-        if enemy.vel.y < 10. {
-            enemy.vel.y += 0.4;
-        }
-    } else {
-        // grounded
-        enemy.vel.y = 0.;
-    }
 
     if enemy.noticed_frames >= 0 {
         enemy.noticed_frames += 1;
