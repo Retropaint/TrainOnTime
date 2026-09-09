@@ -278,6 +278,7 @@ pub fn gaming(game: &mut Game) {
         &game.cheats,
     );
 
+    // shake camera when player gets hurt
     if game.player.hurt && game.player.hurt_frame == 0 {
         let dir = if game.player.vel.x > 0. { -1. } else { 1. };
         game.camera_offset = Vec2::new(30. * dir, 10.);
@@ -290,6 +291,16 @@ pub fn gaming(game: &mut Game) {
     for enemy in &mut game.enemies {
         if enemy.dead_gold || enemy.health > 0 {
             continue;
+        }
+
+        let rand = rand::gen_range(0., 1.);
+        if rand > 0.5 {
+            game.gold.push(Gold {
+                pos: Vec2::new(enemy.pos.x, enemy.pos.y - 100.),
+                tex: "coins".to_string(),
+                gravity: -10.,
+                ..Default::default()
+            });
         }
 
         enemy.dead_gold = true;
@@ -370,7 +381,7 @@ pub fn gold_controller(
     amount: &mut u32,
     font: &Font,
 ) {
-    golds.retain(|gold| gold.pickup_frame < 120);
+    golds.retain(|gold| gold.pickup_frame < 120 && (gold.pos.x - player.pos.x).abs() < 2000.);
 
     for g in 0..golds.len() {
         let gold = &mut golds[g];
@@ -398,12 +409,13 @@ pub fn gold_controller(
             // gravity
             let ground_offset = 40.;
             if gold.pos.y < GROUND - ground_offset {
-                gold.gravity += 1.;
+                gold.gravity += 0.7;
             } else {
                 gold.gravity = 0.;
+                gold.pos.y = GROUND - ground_offset
             }
 
-            gold.pos.y += gold.gravity;
+            gold.pos.y += gold.gravity.min((GROUND - ground_offset) - gold.pos.y);
         } else {
             let opacity = (gold.pickup_frame as f32 / 120.).min(1.);
             let params = TextParams {
@@ -479,8 +491,6 @@ pub fn generate_cleanup(inc: i32, idxs: &Vec<i32>, game: &mut Game) {
     // remove idle enemeies that aren't in existing rooms
     game.enemies
         .retain(|enemy| enemy.noticed_frames >= 0 || allowed.contains(&enemy.room_index));
-
-    game.gold.retain(|gold| allowed.contains(&gold.room_index));
 }
 
 pub fn generate_room(
