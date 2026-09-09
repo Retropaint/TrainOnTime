@@ -280,7 +280,7 @@ pub fn gaming(game: &mut Game) {
 
     if game.player.hurt && game.player.hurt_frame == 0 {
         let dir = if game.player.vel.x > 0. { -1. } else { 1. };
-        game.camera_offset = Vec2::new(30. * dir, -10.);
+        game.camera_offset = Vec2::new(30. * dir, 10.);
     }
 
     // player controller
