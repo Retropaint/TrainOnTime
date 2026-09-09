@@ -30,6 +30,7 @@ pub struct Player {
     pub cocking_snd: Option<Sound>,
     pub shot_frame: u32,
     pub room_index: i32,
+    pub life: u32,
 
     pub hurt: bool,
     pub hurt_frame: u32,
@@ -62,6 +63,7 @@ impl Player {
         self.vel.y = -5.;
         self.anims.set(Anim::new(HURT, 0, false));
         self.vel.x = if enemy_pos.x < self.pos.x { 5. } else { -5. };
+        self.life -= 1;
     }
 
     pub async fn init(&mut self) {

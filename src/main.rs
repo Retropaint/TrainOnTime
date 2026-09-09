@@ -70,6 +70,8 @@ pub struct Background {
 #[derive(Default)]
 pub struct Cheats {
     debug: Cheat,
+    more: Cheat,
+    live: Cheat,
 }
 
 #[derive(Default)]
@@ -95,6 +97,9 @@ pub struct Game {
     font: Font,
     background: Background,
 
+    // Macroquad's time when the game started
+    heist_start_time: f64,
+
     train: Train,
     menu: MainMenu,
 
@@ -108,6 +113,8 @@ async fn main() {
     rand::srand(game.frame as u64);
     game.state = GameState::Game;
     game.font = load_ttf_font_from_bytes(include_bytes!("../assets/nandaka_western.ttf")).unwrap();
+    game.heist_start_time = -1.;
+    game.player.life += 3;
 
     load_background(&mut game.background);
 
@@ -140,18 +147,7 @@ async fn main() {
             GameState::Game => gaming(&mut game),
         }
 
-        type KC = KeyCode;
-
-        // DEBUG cheat code
-        let cheat = vec![KC::D, KC::E, KC::B, KC::U, KC::G];
-        for c in 0..cheat.len() {
-            cheat_key(cheat[c], c as u32, &mut game.cheats.debug.step);
-        }
-        if game.cheats.debug.step == 5 {
-            game.cheats.debug.step = 0;
-            game.cheats.debug.active = !game.cheats.debug.active;
-            game.player.debugging = !game.player.debugging;
-        }
+        cheats(&mut game);
 
         if game.cheats.debug.active {
             debugging(&game);
@@ -159,6 +155,41 @@ async fn main() {
 
         game.frame += 1;
         next_frame().await
+    }
+}
+
+pub fn cheats(game: &mut Game) {
+    type KC = KeyCode;
+
+    // DEBUG cheat code
+    let cheat = vec![KC::D, KC::E, KC::B, KC::U, KC::G];
+    for c in 0..cheat.len() {
+        cheat_key(cheat[c], c as u32, &mut game.cheats.debug.step);
+    }
+    if game.cheats.debug.step == 5 {
+        game.cheats.debug.step = 0;
+        game.cheats.debug.active = !game.cheats.debug.active;
+        game.player.debugging = !game.player.debugging;
+    }
+
+    // MORE cheat code
+    let cheat = vec![KC::M, KC::O, KC::R, KC::E];
+    for c in 0..cheat.len() {
+        cheat_key(cheat[c], c as u32, &mut game.cheats.more.step);
+    }
+    if game.cheats.more.step == 4 {
+        game.heist_start_time += 180.;
+        game.cheats.more.step = 0;
+    }
+
+    // LIVE cheat code
+    let cheat = vec![KC::L, KC::I, KC::V, KC::E];
+    for c in 0..cheat.len() {
+        cheat_key(cheat[c], c as u32, &mut game.cheats.live.step);
+    }
+    if game.cheats.live.step == 4 {
+        game.player.life += 3;
+        game.cheats.live.step = 0;
     }
 }
 
@@ -260,6 +291,10 @@ pub fn main_menu(game: &mut Game) {
 }
 
 pub fn gaming(game: &mut Game) {
+    if game.heist_start_time == -1. {
+        game.heist_start_time = get_time();
+    }
+
     // rendering background
     render_background(&mut game.background, &game.player.vel);
 
@@ -362,15 +397,29 @@ pub fn render_background(bg: &mut Background, player_vel: &Vec2) {
 }
 
 pub fn game_ui(game: &Game) {
-    let window = Vec2::new(screen_width().next_down(), screen_height().next_down());
-    let params = TextParams {
-        font: Some(&game.font),
-        font_size: 30,
-        color: Color::new(1., 0.9, 0., 1.),
-        ..Default::default()
-    };
-    let gold = format!("G: {}", game.gold_amount_ui);
+    let params = text_params(game, 30, Color::new(1., 0.9, 0., 1.));
+    let gold = format!("Gold: {}", game.gold_amount_ui);
     draw_text_ex(gold, 10., 70., params);
+
+    let params = text_params(game, 30, Color::new(1., 1., 1., 1.));
+    let limit = 1200.;
+    let heist_time = limit - (get_time() - game.heist_start_time);
+    let minutes = (heist_time / 60.).floor();
+    let seconds = (heist_time % 60.).floor();
+    let time = format!("time: {:02}:{:02}", minutes, seconds,);
+    draw_text_ex(time, 10., 100., params);
+
+    let params = text_params(game, 30, Color::from_rgba(200, 30, 30, 255));
+    draw_text_ex(format!("Life: {}", game.player.life), 10., 130., params);
+}
+
+pub fn text_params(game: &Game, font_size: u16, color: Color) -> TextParams {
+    TextParams {
+        font: Some(&game.font),
+        font_size,
+        color,
+        ..Default::default()
+    }
 }
 
 pub fn gold_controller(
