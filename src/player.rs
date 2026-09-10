@@ -69,7 +69,9 @@ impl Player {
         let from_left = enemy_pos.x < self.pos.x;
         self.vel.x = if from_left { 5. } else { -5. };
         self.facing_right = !from_left;
-        self.life -= 1;
+        if self.life > 0 {
+            self.life -= 1
+        }
     }
 
     pub async fn init(&mut self) {
