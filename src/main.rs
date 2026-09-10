@@ -295,16 +295,14 @@ pub fn gaming(game: &mut Game) {
         game.heist_start_time = get_time();
     }
 
-    // rendering background
     render_background(&mut game.background, &game.player.vel);
 
-    // rendering train
     render_train_rooms(&mut game.train, &game.camera, Vec2::new(200., 340.));
 
     // load more rooms as player traverses train
     generate_train(game);
 
-    // enemy controllers
+    // process all enemy logic
     enemy_controller(
         &game.camera,
         &mut game.player,
@@ -341,7 +339,7 @@ pub fn gaming(game: &mut Game) {
         enemy.dead_gold = true;
     }
 
-    // gold controller
+    // render gold, as well as collision with player
     gold_controller(
         &mut game.gold,
         &game.gold_data,
@@ -351,7 +349,7 @@ pub fn gaming(game: &mut Game) {
         &game.font,
     );
 
-    // camera controller
+    // make camera follow player
     camera(game);
 
     // player shooting logic

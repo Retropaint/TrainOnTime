@@ -119,10 +119,10 @@ pub fn player_controller(camera: &Vec2, player: &mut Player) {
         player.aimer = Vec2::new(mouse_position().0, mouse_position().1);
     } else {
         if is_key_pressed(KeyCode::Left) {
-            player.aimer = Vec2::new(0., player.pos.y - 100.);
+            player.aimer = Vec2::new(0., player.pos.y - 170.);
             player.shoot();
         } else if is_key_pressed(KeyCode::Right) {
-            player.aimer = Vec2::new(1200., player.pos.y - 120.);
+            player.aimer = Vec2::new(1200., player.pos.y - 170.);
             player.shoot();
         }
     }
