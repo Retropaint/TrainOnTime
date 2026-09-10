@@ -614,8 +614,16 @@ pub fn generate_gold(gold: &mut Vec<Gold>, index: i32) {
 
     for _ in 0..amount {
         let spot = (rand::gen_range(0., 1.) * (spots.len() - 1) as f32).round() as usize;
+
+        // don't spawn if another gold item is already in this pos
+        let pos = Vec2::new(spots[spot] + index as f32 * 825., 560.);
+        let golds_pos = gold.iter().map(|gold| gold.pos).collect::<Vec<Vec2>>();
+        if golds_pos.contains(&pos) {
+            continue;
+        }
+
         gold.push(Gold {
-            pos: Vec2::new(spots[spot] + index as f32 * 825., 560.),
+            pos,
             tex: "coins".to_string(),
             room_index: index,
             ..Default::default()
