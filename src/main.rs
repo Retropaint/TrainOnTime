@@ -767,8 +767,8 @@ pub fn shoot(game: &mut Game) {
         game.player.pos.y - game.camera.y - 75.,
     );
     let rel_mouse = Vec2::new(
-        (mouse_position().0 - real_pos.x) / 0.25,
-        (mouse_position().1 - real_pos.y) / 0.25,
+        (game.player.aimer.x - real_pos.x) / 0.25,
+        (game.player.aimer.y - real_pos.y) / 0.25,
     );
     let range = 500.;
     let mut end = rel_mouse.normalize() * range;

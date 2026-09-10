@@ -33,6 +33,9 @@ pub struct Player {
     pub room_index: i32,
     pub life: u32,
 
+    // where the player aims
+    pub aimer: Vec2,
+
     pub hurt: bool,
     pub hurt_frame: u32,
 
@@ -96,10 +99,33 @@ impl Player {
     pub fn has_control(&self) -> bool {
         !self.hurt && self.life > 0
     }
+
+    pub fn shoot(&mut self) {
+        if self.shot_frame < 30 {
+            return;
+        }
+        self.anims.remove(SHOOT);
+        self.anims.new(Anim::new(SHOOT, 0, false));
+        self.shot = true;
+        self.shot_frame = 0;
+        play_snd(&self.shot_snd.as_ref().unwrap(), false, 0.1);
+    }
 }
 
 pub fn player_controller(camera: &Vec2, player: &mut Player) {
     let scale = 0.25;
+
+    if mouse_delta_position().length() > 0. {
+        player.aimer = Vec2::new(mouse_position().0, mouse_position().1);
+    } else {
+        if is_key_pressed(KeyCode::Left) {
+            player.aimer = Vec2::new(0., player.pos.y - 100.);
+            player.shoot();
+        } else if is_key_pressed(KeyCode::Right) {
+            player.aimer = Vec2::new(1200., player.pos.y - 120.);
+            player.shoot();
+        }
+    }
 
     if is_key_pressed(KeyCode::Space) && player.pos.y >= GROUND {
         player.pos.y = GROUND - 0.1;
@@ -177,11 +203,7 @@ pub fn player_controller(camera: &Vec2, player: &mut Player) {
     player.pos += player.vel;
 
     if is_mouse_button_pressed(MouseButton::Left) && player.shot_frame > 20 {
-        player.anims.remove(SHOOT);
-        player.anims.new(Anim::new(SHOOT, 0, false));
-        player.shot = true;
-        player.shot_frame = 0;
-        play_snd(&player.shot_snd.as_ref().unwrap(), false, 0.1);
+        player.shoot();
     }
 
     // play revolver cocking sound, a few frames before being able to fire
@@ -196,8 +218,8 @@ pub fn player_controller(camera: &Vec2, player: &mut Player) {
         let dir = if player.facing_right { 1. } else { -1. };
         let real_pos = Vec2::new(player.pos.x - camera.x, player.pos.y - camera.y);
         let rel_mouse = Vec2::new(
-            (mouse_position().0 - real_pos.x) * dir / scale,
-            -(mouse_position().1 - real_pos.y) / scale,
+            (player.aimer.x - real_pos.x) * dir / scale,
+            -(player.aimer.y - real_pos.y) / scale,
         );
         let arm_radius = &mut player.armature.bones[0];
         arm_radius.rot = (rel_mouse.y - 500.).atan2(rel_mouse.x);
