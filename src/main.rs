@@ -397,20 +397,53 @@ pub fn render_background(bg: &mut Background, player_vel: &Vec2) {
 }
 
 pub fn game_ui(game: &Game) {
-    let params = text_params(game, 30, Color::new(1., 0.9, 0., 1.));
-    let gold = format!("Gold: {}", game.gold_amount_ui);
-    draw_text_ex(gold, 10., 70., params);
+    let mut row = 70.;
 
+    // GOLD
+    let params = text_params(game, 30, Color::new(1., 0.9, 0., 1.));
+    let gold = format!("Gold: {}", format_num(game.gold_amount_ui));
+    draw_text_ex(gold, 10., row, params);
+
+    row += 30.;
+
+    // GOAL
+    let params = text_params(game, 30, Color::new(1., 0.9, 0., 1.));
+    let gold = format!("Goal: {}", format_num(1000000));
+    draw_text_ex(gold, 10., row, params);
+
+    row += 50.;
+
+    // TIME
     let params = text_params(game, 30, Color::new(1., 1., 1., 1.));
     let limit = 1200.;
     let heist_time = limit - (get_time() - game.heist_start_time);
     let minutes = (heist_time / 60.).floor();
     let seconds = (heist_time % 60.).floor();
     let time = format!("time: {:02}:{:02}", minutes, seconds,);
-    draw_text_ex(time, 10., 100., params);
+    draw_text_ex(time, 10., row, params);
 
+    row += 30.;
+
+    // LIFE
     let params = text_params(game, 30, Color::from_rgba(200, 30, 30, 255));
-    draw_text_ex(format!("Life: {}", game.player.life), 10., 130., params);
+    draw_text_ex(format!("Life: {}", game.player.life), 10., row, params);
+}
+
+// https://stackoverflow.com/a/67834588
+pub fn format_num(num: u32) -> String {
+    let str = num.to_string();
+
+    // get str as a set of 3 bytes
+    let rev_bytes = str.as_bytes().rchunks(3).rev();
+
+    // turn bytes into a split string
+    let split = rev_bytes
+        .map(std::str::from_utf8)
+        .collect::<Result<Vec<&str>, _>>()
+        .unwrap();
+
+    // join split with ,
+    split.join(",").to_string()
 }
 
 pub fn text_params(game: &Game, font_size: u16, color: Color) -> TextParams {
