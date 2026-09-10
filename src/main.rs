@@ -114,7 +114,7 @@ async fn main() {
     game.state = GameState::Game;
     game.font = load_ttf_font_from_bytes(include_bytes!("../assets/nandaka_western.ttf")).unwrap();
     game.heist_start_time = -1.;
-    game.player.life += 3;
+    game.player.life = 3;
 
     load_background(&mut game.background);
 

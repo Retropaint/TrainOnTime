@@ -18,6 +18,7 @@ const SQUASH: usize = 7;
 const JUMP: usize = 8;
 const SHOOT: usize = 9;
 const HURT: usize = 10;
+const DEAD: usize = 11;
 
 #[derive(Default)]
 pub struct Player {
@@ -62,7 +63,9 @@ impl Player {
         }
         self.vel.y = -5.;
         self.anims.set(Anim::new(HURT, 0, false));
-        self.vel.x = if enemy_pos.x < self.pos.x { 5. } else { -5. };
+        let from_left = enemy_pos.x < self.pos.x;
+        self.vel.x = if from_left { 5. } else { -5. };
+        self.facing_right = !from_left;
         self.life -= 1;
     }
 
@@ -89,6 +92,10 @@ impl Player {
 
         (self.armature, self.textures) = load_from_memory(include_bytes!("../assets/haste.skf"));
     }
+
+    pub fn has_control(&self) -> bool {
+        !self.hurt && self.life > 0
+    }
 }
 
 pub fn player_controller(camera: &Vec2, player: &mut Player) {
@@ -100,7 +107,12 @@ pub fn player_controller(camera: &Vec2, player: &mut Player) {
         player.anims.clear();
     }
 
-    if !player.hurt {
+    if player.life <= 0 {
+        player.anims.set(Anim::new(DEAD, 0, false));
+        go_to_zero(&mut player.vel.x, 0.1);
+    }
+
+    if player.has_control() {
         player.anims.remove(HURT);
         if is_key_down(KeyCode::D) {
             player.vel.x = player.max_speed.min(player.vel.x + player.accel);
@@ -121,7 +133,7 @@ pub fn player_controller(camera: &Vec2, player: &mut Player) {
             player.vel.y += 0.4;
         }
 
-        if !player.hurt {
+        if player.has_control() {
             if player.vel.y < 0. {
                 player.anims.set(Anim::new(JUMP, 20, false));
             } else {
@@ -131,7 +143,7 @@ pub fn player_controller(camera: &Vec2, player: &mut Player) {
     } else {
         player.vel.y = 0.;
 
-        if !player.hurt {
+        if player.has_control() {
             if is_key_pressed(KeyCode::D) || is_key_pressed(KeyCode::A) {
                 player.anims.clear();
             } else if is_key_released(KeyCode::D) || is_key_released(KeyCode::A) {
@@ -179,28 +191,30 @@ pub fn player_controller(camera: &Vec2, player: &mut Player) {
 
     animation_controller(&mut player.armature, &mut player.anims.anims);
 
-    // head follows mouse
-    let dir = if player.facing_right { 1. } else { -1. };
-    let real_pos = Vec2::new(player.pos.x - camera.x, player.pos.y - camera.y);
-    let rel_mouse = Vec2::new(
-        (mouse_position().0 - real_pos.x) * dir / scale,
-        -(mouse_position().1 - real_pos.y) / scale,
-    );
-    let arm_radius = &mut player.armature.bones[0];
-    arm_radius.rot = (rel_mouse.y - 500.).atan2(rel_mouse.x);
+    if player.life > 0 {
+        // head follows mouse
+        let dir = if player.facing_right { 1. } else { -1. };
+        let real_pos = Vec2::new(player.pos.x - camera.x, player.pos.y - camera.y);
+        let rel_mouse = Vec2::new(
+            (mouse_position().0 - real_pos.x) * dir / scale,
+            -(mouse_position().1 - real_pos.y) / scale,
+        );
+        let arm_radius = &mut player.armature.bones[0];
+        arm_radius.rot = (rel_mouse.y - 500.).atan2(rel_mouse.x);
 
-    let looker = &mut player.armature.bones[5];
-    looker.pos.x = rel_mouse.x;
-    looker.pos.y = rel_mouse.y - 100.;
+        let looker = &mut player.armature.bones[5];
+        looker.pos.x = rel_mouse.x;
+        looker.pos.y = rel_mouse.y - 100.;
 
-    let bones = &mut player.armature.bones;
-    let head = bones.iter_mut().find(|bone| bone.name == "Head").unwrap();
-    head.scale.y = if rel_mouse.x < 0. { -1. } else { 1. };
+        let bones = &mut player.armature.bones;
+        let head = bones.iter_mut().find(|bone| bone.name == "Head").unwrap();
+        head.scale.y = if rel_mouse.x < 0. { -1. } else { 1. };
 
-    // arm follows mouse
-    let arm_idx = bones.iter_mut().position(|bone| bone.name == "Right Arm");
-    let arm = &mut bones[arm_idx.unwrap()];
-    arm.scale.x = if rel_mouse.x < 0. { -1. } else { 1. };
+        // arm follows mouse
+        let arm_idx = bones.iter_mut().position(|bone| bone.name == "Right Arm");
+        let arm = &mut bones[arm_idx.unwrap()];
+        arm.scale.x = if rel_mouse.x < 0. { -1. } else { 1. };
+    }
 
     // constructing and drawing player
 
@@ -215,7 +229,7 @@ pub fn player_controller(camera: &Vec2, player: &mut Player) {
     // draw player, keeping in mind hurt frames for flickering
     let bones = &mut player.armature.constructed_bones;
     let style = &vec![&player.armature.styles[0]];
-    if player.hurt_frame > 90 || player.hurt_frame % 3 == 0 {
+    if player.hurt_frame > 90 || player.hurt_frame % 3 == 0 || player.life <= 0 {
         draw(bones, &player.armature.visuals, &player.textures, style);
     }
 
