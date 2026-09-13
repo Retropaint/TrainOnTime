@@ -22,12 +22,61 @@ mod enemy_data;
 mod player;
 
 const GROUND: f32 = 600.;
+const FADE_END: f32 = 20.;
 
-#[derive(Default)]
-enum GameState {
+#[derive(Default, PartialEq, Clone)]
+pub enum GameStates {
     #[default]
     MainMenu,
     Game,
+    Reset,
+}
+
+#[derive(Default)]
+pub struct GameState {
+    current: GameStates,
+    next: GameStates,
+    fade_frame: u32,
+    black: Option<Texture2D>,
+    just_changed: bool,
+}
+
+impl GameState {
+    pub fn controller(&mut self) {
+        if self.next != self.current && self.fade_frame > FADE_END as u32 {
+            self.fade_frame = 0;
+            self.just_changed = true;
+            if self.next != GameStates::Reset {
+                self.current = self.next.clone();
+            } else {
+                self.next = self.current.clone();
+            }
+        }
+        self.fade_frame += 1;
+    }
+
+    pub fn render_fade(&mut self) {
+        // fade in or out depending on next and current state
+        let mut col = Color::new(0., 0., 0., 0.);
+        if self.next != self.current {
+            col.a = self.fade_frame as f32 / FADE_END;
+        } else {
+            col.a = 1. - (self.fade_frame as f32 / FADE_END);
+        }
+
+        // draw fader
+        let window = Vec2::new(screen_width().next_down(), screen_height().next_down());
+        let params = DrawTextureParams {
+            dest_size: Some(window),
+            ..Default::default()
+        };
+        draw_texture_ex(self.black.as_ref().unwrap(), 0., 0., col, params);
+    }
+
+    pub fn change(&mut self, next: GameStates) {
+        self.next = next.clone();
+        self.fade_frame = 0;
+    }
 }
 
 #[derive(Default)]
@@ -57,7 +106,6 @@ pub struct Gold {
     pos: Vec2,
     tex: String,
     gravity: f32,
-    room_index: i32,
     pickup_frame: u32,
 }
 
@@ -87,7 +135,6 @@ pub struct Game {
     enemies: Vec<Enemy>,
     enemy_textures: HashMap<String, Vec<Texture2D>>,
     frame: u32,
-    state: GameState,
     camera: Vec2,
     camera_offset: Vec2,
     gold: Vec<Gold>,
@@ -96,7 +143,8 @@ pub struct Game {
     gold_amount_ui: u32,
     font: Font,
     background: Background,
-    fade: Option<Texture2D>,
+
+    state: GameState,
 
     // Macroquad's time when the game started
     heist_start_time: f64,
@@ -112,13 +160,11 @@ async fn main() {
     let mut game = Game::default();
     game.player.init_async().await;
     rand::srand(game.frame as u64);
-    game.state = GameState::MainMenu;
+    game.state.current = GameStates::MainMenu;
     game.font = load_ttf_font_from_bytes(include_bytes!("../assets/nandaka_western.ttf")).unwrap();
-    game.heist_start_time = -1.;
-    game.player.life = 1;
 
     let black = include_bytes!("../assets/black.png");
-    game.fade = Some(Texture2D::from_file_with_format(black, None));
+    game.state.black = Some(Texture2D::from_file_with_format(black, None));
 
     load_background(&mut game.background);
 
@@ -144,11 +190,12 @@ async fn main() {
         window_size();
 
         // manage game states (main menu, game, etc)
-        match game.state {
-            GameState::MainMenu => {
+        match game.state.current {
+            GameStates::MainMenu => {
                 main_menu(&mut game);
             }
-            GameState::Game => gaming(&mut game),
+            GameStates::Game => gaming(&mut game),
+            GameStates::Reset => {}
         }
 
         cheats(&mut game);
@@ -158,6 +205,18 @@ async fn main() {
         }
 
         game.frame += 1;
+        game.state.controller();
+        game.state.render_fade();
+        if game.state.just_changed {
+            game.state.just_changed = false;
+            match game.state.current {
+                GameStates::Game => {
+                    restart_game(&mut game);
+                }
+                _ => {}
+            }
+        }
+
         next_frame().await
     }
 }
@@ -277,9 +336,8 @@ pub fn main_menu(game: &mut Game) {
     );
 
     root_ui().group(123, window, |ui| {
-        if ui.button(Vec2::new(500., 200.), "Hop in!") {
-            restart_game(game);
-            game.state = GameState::Game;
+        if ui.button(Vec2::new(500., 200.), "Hop in!") && game.state.next != GameStates::Game {
+            game.state.change(GameStates::Game);
         }
     });
 }
@@ -311,29 +369,8 @@ pub fn gaming(game: &mut Game) {
         game.camera_offset = Vec2::new(30. * dir, 10.);
     }
 
-    // fade to black if player is dead
     if game.player.life <= 0 {
-        let after_fade = 180.;
-
-        let window = Vec2::new(screen_width().next_down(), screen_height().next_down());
-        let params = DrawTextureParams {
-            dest_size: Some(window),
-            ..Default::default()
-        };
-        let col = Color::new(0., 0., 0., game.player.hurt_frame as f32 / after_fade);
-        draw_texture_ex(&game.fade.as_ref().unwrap(), 0., 0., col, params);
-
-        if game.player.hurt_frame > after_fade as u32 {
-            let frame = game.player.hurt_frame - after_fade as u32;
-            let params = text_params(game, 30, Color::new(1., 1., 1., frame as f32 / 60.));
-            let center = get_text_center("Press R to restart!", Some(&game.font), 30, 1., 0.);
-            let pos = Vec2::new(window.x / 2. - center.x, window.y / 2. - center.y);
-            draw_text_ex("Press R to restart!", pos.x, pos.y, params);
-
-            if is_key_pressed(KeyCode::R) {
-                restart_game(game);
-            }
-        }
+        game_over(game);
     }
 
     // player controller
@@ -385,11 +422,36 @@ pub fn gaming(game: &mut Game) {
     game_ui(&game);
 }
 
+pub fn game_over(game: &mut Game) {
+    let after_fade = 180.;
+
+    let window = Vec2::new(screen_width().next_down(), screen_height().next_down());
+    let params = DrawTextureParams {
+        dest_size: Some(window),
+        ..Default::default()
+    };
+    let col = Color::new(0., 0., 0., game.player.hurt_frame as f32 / after_fade);
+    draw_texture_ex(game.state.black.as_ref().unwrap(), 0., 0., col, params);
+
+    if game.player.hurt_frame > after_fade as u32 {
+        let frame = game.player.hurt_frame - after_fade as u32;
+        let params = text_params(game, 30, Color::new(1., 1., 1., frame as f32 / 60.));
+        let center = get_text_center("Press R to restart!", Some(&game.font), 30, 1., 0.);
+        let pos = Vec2::new(window.x / 2. - center.x, window.y / 2. - center.y);
+        draw_text_ex("Press R to restart!", pos.x, pos.y, params);
+
+        if is_key_pressed(KeyCode::R) {
+            game.state.change(GameStates::Reset);
+        }
+    }
+}
+
 pub fn restart_game(game: &mut Game) {
     game.heist_start_time = -1.;
     game.player.life = 3;
     game.enemies = vec![];
     game.gold = vec![];
+    game.player.init();
 
     let base_armature = Armature {
         bones: game.train.room_arm.bones.clone(),
@@ -661,7 +723,6 @@ pub fn generate_gold(gold: &mut Vec<Gold>, index: i32) {
         gold.push(Gold {
             pos,
             tex: "coins".to_string(),
-            room_index: index,
             ..Default::default()
         });
         spots.remove(spot);

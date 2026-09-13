@@ -73,14 +73,12 @@ impl Player {
     }
 
     pub fn init(&mut self) {
-        *self = Player {
-            pos: Vec2::new(0., GROUND),
-            accel: 0.3,
-            max_speed: 6.,
-            jump: 12.,
-            ..Default::default()
-        };
         self.anim_time = 0;
+        self.anims.clear();
+        self.pos = Vec2::new(0., GROUND);
+        self.accel = 0.3;
+        self.max_speed = 6.;
+        self.jump = 12.;
 
         // prevent cocking sound from playing on init
         self.shot_frame = 999;
