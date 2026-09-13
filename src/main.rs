@@ -96,6 +96,7 @@ pub struct Game {
     gold_amount_ui: u32,
     font: Font,
     background: Background,
+    fade: Option<Texture2D>,
 
     // Macroquad's time when the game started
     heist_start_time: f64,
@@ -114,7 +115,10 @@ async fn main() {
     game.state = GameState::Game;
     game.font = load_ttf_font_from_bytes(include_bytes!("../assets/nandaka_western.ttf")).unwrap();
     game.heist_start_time = -1.;
-    game.player.life = 3;
+    game.player.life = 1;
+
+    let black = include_bytes!("../assets/black.png");
+    game.fade = Some(Texture2D::from_file_with_format(black, None));
 
     load_background(&mut game.background);
 
@@ -318,6 +322,29 @@ pub fn gaming(game: &mut Game) {
     }
 
     // fade to black if player is dead
+    if game.player.life <= 0 {
+        let after_fade = 180.;
+
+        let window = Vec2::new(screen_width().next_down(), screen_height().next_down());
+        let params = DrawTextureParams {
+            dest_size: Some(window),
+            ..Default::default()
+        };
+        let col = Color::new(0., 0., 0., game.player.hurt_frame as f32 / after_fade);
+        draw_texture_ex(&game.fade.as_ref().unwrap(), 0., 0., col, params);
+
+        if game.player.hurt_frame > after_fade as u32 {
+            let frame = game.player.hurt_frame - after_fade as u32;
+            let params = text_params(game, 30, Color::new(1., 1., 1., frame as f32 / 60.));
+            let center = get_text_center("Press R to restart!", Some(&game.font), 30, 1., 0.);
+            draw_text_ex(
+                "Press R to restart!",
+                window.x / 2. - center.x,
+                window.y / 2. - center.y,
+                params,
+            );
+        }
+    }
 
     // player controller
     player::player_controller(&game.camera, &mut game.player);
@@ -759,12 +786,10 @@ pub async fn custom_style() {
 
 pub fn debugging(game: &Game) {
     for enemy in &game.enemies {
-        if game.cheats.debug.active {
-            let mut hitbox = enemy.hitbox;
-            hitbox.move_to(hitbox.point() + enemy.pos - game.camera);
-            let red = Color::new(1., 0., 0., 1.);
-            draw_rectangle_lines(hitbox.x, hitbox.y, hitbox.w, hitbox.h, 5., red);
-        }
+        let mut hitbox = enemy.hitbox;
+        hitbox.move_to(hitbox.point() + enemy.pos - game.camera);
+        let red = Color::new(1., 0., 0., 1.);
+        draw_rectangle_lines(hitbox.x, hitbox.y, hitbox.w, hitbox.h, 5., red);
     }
 }
 

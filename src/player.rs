@@ -56,7 +56,7 @@ pub struct Player {
 
 impl Player {
     pub fn hurt(&mut self, enemy_pos: Vec2) {
-        if self.hurt_frame < 90 {
+        if self.hurt_frame < 90 || self.life <= 0 {
             return;
         }
         self.hurt = true;
@@ -69,9 +69,7 @@ impl Player {
         let from_left = enemy_pos.x < self.pos.x;
         self.vel.x = if from_left { 5. } else { -5. };
         self.facing_right = !from_left;
-        if self.life > 0 {
-            self.life -= 1
-        }
+        self.life -= 1;
     }
 
     pub async fn init(&mut self) {
