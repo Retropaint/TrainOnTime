@@ -123,7 +123,7 @@ pub fn run(enemy: &mut Enemy, player: &mut Player, cheats: &Cheats, camera: &Vec
         let left = if enemy.facing_right { 0. } else { 100. };
         let attack_rect = Rect::new(pos.x - left, pos.y - 100., 100., 100.);
         if attack_rect.intersect(player.rect) != None && enemy.attack_frame > 20 {
-            player.hurt(enemy.pos);
+            player.hurt(enemy.pos, 1);
         }
 
         if cheats.debug.active {

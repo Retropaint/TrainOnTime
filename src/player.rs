@@ -55,7 +55,7 @@ pub struct Player {
 }
 
 impl Player {
-    pub fn hurt(&mut self, enemy_pos: Vec2) {
+    pub fn hurt(&mut self, enemy_pos: Vec2, damage: u32) {
         if self.hurt_frame < 90 || self.life <= 0 {
             return;
         }
@@ -69,7 +69,11 @@ impl Player {
         let from_left = enemy_pos.x < self.pos.x;
         self.vel.x = if from_left { 5. } else { -5. };
         self.facing_right = !from_left;
-        self.life -= 1;
+        self.life -= if damage > self.life {
+            self.life
+        } else {
+            damage
+        };
     }
 
     pub fn init(&mut self) {

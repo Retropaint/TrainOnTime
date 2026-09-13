@@ -347,6 +347,11 @@ pub fn gaming(game: &mut Game) {
         game.heist_start_time = get_time();
     }
 
+    // immediately kill player if time limit reached (temporary)
+    if get_time() - game.heist_start_time > 3. {
+        game.player.hurt(Vec2::new(0., 0.), 999999);
+    }
+
     render_background(&mut game.background, &game.player.vel);
 
     render_train_rooms(&mut game.train, &game.camera, Vec2::new(200., 340.));
@@ -368,13 +373,6 @@ pub fn gaming(game: &mut Game) {
         let dir = if game.player.vel.x > 0. { -1. } else { 1. };
         game.camera_offset = Vec2::new(30. * dir, 10.);
     }
-
-    if game.player.life <= 0 {
-        game_over(game);
-    }
-
-    // player controller
-    player::player_controller(&game.camera, &mut game.player);
 
     // generate gold from dead enemies
     for enemy in &mut game.enemies {
@@ -404,6 +402,13 @@ pub fn gaming(game: &mut Game) {
         &mut game.gold_amount,
         &game.font,
     );
+
+    if game.player.life <= 0 {
+        game_over(game);
+    }
+
+    // player controller
+    player::player_controller(&game.camera, &mut game.player);
 
     // make camera follow player
     camera(game);
