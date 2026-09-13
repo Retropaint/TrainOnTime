@@ -1,6 +1,9 @@
 use std::collections::HashMap;
 
-use macroquad::{math::Vec2, texture::Texture2D};
+use macroquad::{
+    math::{Rect, Vec2},
+    texture::Texture2D,
+};
 use rusty_skelform_macroquad::load_from_memory;
 
 use crate::enemy::Enemy;
@@ -18,7 +21,7 @@ pub fn load_enemies(enemies: &mut Vec<Enemy>, texes: &mut HashMap<String, Vec<Te
     bandit.jump = 8.;
     bandit.speed_offset = 2.;
     bandit.jump_offset = 5.;
-    bandit.center_offset = Vec2::new(0., -50.);
+    bandit.hitbox = Rect::new(-25., -135., 50., 135.);
     bandit.health = 2;
 
     texes.insert("bandit".to_string(), textures);

@@ -317,6 +317,8 @@ pub fn gaming(game: &mut Game) {
         game.camera_offset = Vec2::new(30. * dir, 10.);
     }
 
+    // fade to black if player is dead
+
     // player controller
     player::player_controller(&game.camera, &mut game.player);
 
@@ -757,11 +759,11 @@ pub async fn custom_style() {
 
 pub fn debugging(game: &Game) {
     for enemy in &game.enemies {
-        let real_pos = enemy.pos + enemy.center_offset - game.camera;
-        let rect = Rect::new(real_pos.x + 25., real_pos.y + 50., -50., -100.);
         if game.cheats.debug.active {
+            let mut hitbox = enemy.hitbox;
+            hitbox.move_to(hitbox.point() + enemy.pos - game.camera);
             let red = Color::new(1., 0., 0., 1.);
-            draw_rectangle_lines(rect.x, rect.y, rect.w, rect.h, 5., red);
+            draw_rectangle_lines(hitbox.x, hitbox.y, hitbox.w, hitbox.h, 5., red);
         }
     }
 }
@@ -795,9 +797,9 @@ pub fn shoot(game: &mut Game) {
         }
 
         // add this enemy to the list if it was hit
-        let real_pos = enemy.pos + enemy.center_offset - game.camera;
-        let rect = Rect::new(real_pos.x + 25., real_pos.y + 50., -50., -100.);
-        if line_rect_inter(start, end, rect) {
+        let mut hitbox = enemy.hitbox;
+        hitbox.move_to(hitbox.point() + enemy.pos - game.camera);
+        if line_rect_inter(start, end, hitbox) {
             enemy_idxs.push(e);
         }
     }

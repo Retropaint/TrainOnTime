@@ -15,14 +15,10 @@ pub struct Enemy {
     pub speed_offset: f32,
     pub jump: f32,
     pub jump_offset: f32,
-    pub center_offset: Vec2,
     pub health: u32,
     pub attacking: bool,
     pub attack_frame: u32,
     pub attack_rect: Rect,
-
-    // generates gold once, after death
-    pub dead_gold: bool,
 
     pub started_landing: bool,
     pub hurt: bool,
@@ -33,6 +29,14 @@ pub struct Enemy {
     pub anims: Anims,
     pub noticed_frames: i32,
     pub room_index: i32,
+
+    // generates gold once, after death
+    pub dead_gold: bool,
+
+    // collision rect.
+    // (x, y) - left-top offset
+    // (w, h) - rect size
+    pub hitbox: Rect,
 }
 
 impl Enemy {
