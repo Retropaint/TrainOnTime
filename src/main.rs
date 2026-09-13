@@ -645,8 +645,10 @@ pub fn generate_train(game: &mut Game) {
             draw_rectangle_lines(pos.x, pos.y, room_rect.w, room_rect.h, 10., color);
         }
 
-        // mark player in this room and generate rooms
-        if game.player.rect.intersect(room_rect) != None {
+        // mark player in this room and generate rooms.
+        // a buffer is needed to prevent player's room index jumping around during initial load.
+        let buffer = get_time() - game.heist_start_time > 1.;
+        if game.player.rect.intersect(room_rect) != None && buffer {
             game.player.room_index = idx;
 
             let second_last = game.train.rooms.len() - 3;
