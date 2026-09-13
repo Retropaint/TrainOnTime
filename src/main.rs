@@ -348,7 +348,7 @@ pub fn gaming(game: &mut Game) {
     }
 
     // immediately kill player if time limit reached (temporary)
-    if get_time() - game.heist_start_time > 3. {
+    if get_time() - game.heist_start_time > 1200. {
         game.player.hurt(Vec2::new(0., 0.), 999999);
     }
 
