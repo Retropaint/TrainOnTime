@@ -103,7 +103,7 @@ impl Player {
     }
 
     pub fn shoot(&mut self) {
-        if self.shot_frame < 30 {
+        if self.shot_frame < 30 || !self.has_control() {
             return;
         }
         self.anims.remove(SHOOT);
