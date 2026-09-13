@@ -18,7 +18,18 @@ const IDLE1: usize = 12;
 const NOTICED: usize = 13;
 
 pub fn run(enemy: &mut Enemy, player: &mut Player, cheats: &Cheats, camera: &Vec2) {
-    let rel_pos = player.pos - enemy.pos;
+    // pick a random direction if player is dead
+    if player.life <= 0 && enemy.player_dead_dir == 0 {
+        enemy.player_dead_dir = if rand::gen_range(0., 1.) > 0.5 { -1 } else { 1 };
+    }
+
+    // enemy will target player if they're alive
+    let target = if player.life <= 0 {
+        Vec2::new(999999. * enemy.player_dead_dir as f32, 0.)
+    } else {
+        player.pos
+    };
+    let rel_pos = target - enemy.pos;
 
     animation_controller(&mut enemy.armature, &mut enemy.anims.anims);
 
@@ -44,7 +55,7 @@ pub fn run(enemy: &mut Enemy, player: &mut Player, cheats: &Cheats, camera: &Vec
     if !enemy.attacking {
         // chase player
         if enemy.noticed_frames >= 20 {
-            enemy.facing_right = player.pos.x > enemy.pos.x;
+            enemy.facing_right = target.x > enemy.pos.x;
             if enemy.facing_right {
                 enemy.vel.x = enemy.speed.min(enemy.vel.x + enemy.accel);
             } else {
@@ -161,7 +172,7 @@ pub fn run(enemy: &mut Enemy, player: &mut Player, cheats: &Cheats, camera: &Vec
     if player.room_index == enemy.room_index && enemy.noticed_frames == -1 {
         enemy.noticed_frames = 0;
         enemy.anims.set(Anim::new(NOTICED, 0, false));
-        enemy.facing_right = player.pos.x > enemy.pos.x;
+        enemy.facing_right = target.x > enemy.pos.x;
         enemy.vel.y = -5.;
     }
 

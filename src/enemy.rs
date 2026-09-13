@@ -30,6 +30,10 @@ pub struct Enemy {
     pub noticed_frames: i32,
     pub room_index: i32,
 
+    // when player is dead, enemies will randomly go in either
+    // direction to look like they're moving on
+    pub player_dead_dir: i32,
+
     // generates gold once, after death
     pub dead_gold: bool,
 
