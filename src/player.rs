@@ -72,7 +72,7 @@ impl Player {
         self.life -= 1;
     }
 
-    pub async fn init(&mut self) {
+    pub fn init(&mut self) {
         *self = Player {
             pos: Vec2::new(0., GROUND),
             accel: 0.3,
@@ -86,6 +86,10 @@ impl Player {
         self.shot_frame = 999;
 
         self.hurt_frame = 999;
+    }
+
+    pub async fn init_async(&mut self) {
+        self.init();
 
         // load sounds
         let shot = load_sound_from_bytes(include_bytes!("../assets/audio/revolvershot.ogg"));

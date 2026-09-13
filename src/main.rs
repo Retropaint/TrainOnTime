@@ -110,9 +110,9 @@ pub struct Game {
 #[macroquad::main("Train on Time")]
 async fn main() {
     let mut game = Game::default();
-    game.player.init().await;
+    game.player.init_async().await;
     rand::srand(game.frame as u64);
-    game.state = GameState::Game;
+    game.state = GameState::MainMenu;
     game.font = load_ttf_font_from_bytes(include_bytes!("../assets/nandaka_western.ttf")).unwrap();
     game.heist_start_time = -1.;
     game.player.life = 1;
@@ -244,17 +244,6 @@ pub async fn load_train(train: &mut Train) {
     let train_snd = load_sound_from_bytes(include_bytes!("../assets/audio/train.ogg"));
     train.noise = Some(train_snd.await.unwrap());
     play_snd(train.noise.as_ref().unwrap(), true, 0.1);
-
-    let base_armature = Armature {
-        bones: train.room_arm.bones.clone(),
-        visuals: train.room_arm.visuals.clone(),
-        ..Default::default()
-    };
-
-    train.rooms.push(TrainRoom {
-        armature: base_armature.clone(),
-        index: 0,
-    });
 }
 
 pub fn window_size() {
@@ -289,6 +278,7 @@ pub fn main_menu(game: &mut Game) {
 
     root_ui().group(123, window, |ui| {
         if ui.button(Vec2::new(500., 200.), "Hop in!") {
+            restart_game(game);
             game.state = GameState::Game;
         }
     });
@@ -337,12 +327,12 @@ pub fn gaming(game: &mut Game) {
             let frame = game.player.hurt_frame - after_fade as u32;
             let params = text_params(game, 30, Color::new(1., 1., 1., frame as f32 / 60.));
             let center = get_text_center("Press R to restart!", Some(&game.font), 30, 1., 0.);
-            draw_text_ex(
-                "Press R to restart!",
-                window.x / 2. - center.x,
-                window.y / 2. - center.y,
-                params,
-            );
+            let pos = Vec2::new(window.x / 2. - center.x, window.y / 2. - center.y);
+            draw_text_ex("Press R to restart!", pos.x, pos.y, params);
+
+            if is_key_pressed(KeyCode::R) {
+                restart_game(game);
+            }
         }
     }
 
@@ -393,6 +383,23 @@ pub fn gaming(game: &mut Game) {
 
     // UI
     game_ui(&game);
+}
+
+pub fn restart_game(game: &mut Game) {
+    game.heist_start_time = -1.;
+    game.player.life = 3;
+    game.enemies = vec![];
+    game.gold = vec![];
+
+    let base_armature = Armature {
+        bones: game.train.room_arm.bones.clone(),
+        visuals: game.train.room_arm.visuals.clone(),
+        ..Default::default()
+    };
+    game.train.rooms = vec![TrainRoom {
+        armature: base_armature.clone(),
+        index: 0,
+    }];
 }
 
 pub fn render_background(bg: &mut Background, player_vel: &Vec2) {
