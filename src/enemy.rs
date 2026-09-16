@@ -4,7 +4,7 @@ use macroquad::{
 };
 use rusty_skelform::Armature;
 
-use crate::animator::{Anim, Anims};
+use crate::*;
 
 #[derive(Default, Clone)]
 pub struct Enemy {
@@ -49,5 +49,45 @@ impl Enemy {
         self.jump += rand::gen_range(-1., 1.) * self.jump_offset;
         self.noticed_frames = -1;
         self
+    }
+}
+
+pub fn enemy_controller(
+    camera: &Vec2,
+    player: &mut Player,
+    enemies: &mut Vec<Enemy>,
+    textures: &HashMap<String, Vec<Texture2D>>,
+    cheats: &Cheats,
+) {
+    // remove dead enemies that are off-screen
+    enemies.retain(|enemy| {
+        let pos = enemy.pos - *camera;
+        !(enemy.health <= 0 && (pos.x < -200. || pos.x > screen_width() + 200.))
+    });
+
+    for e in 0..enemies.len() {
+        let enemy = &mut enemies[e];
+
+        // process enemy depending on its type
+        if enemy.name == "bandit" {
+            bandit::run(enemy, player, cheats, camera);
+        }
+
+        // general enemy stuff
+        let scale = 0.25;
+        let dir = if enemy.facing_right { 1. } else { -1. };
+        let position = Vec2::new(enemy.pos.x - camera.x, enemy.pos.y - camera.y);
+        let options = &ConstructOptions {
+            position,
+            scale: Vec2::new(scale * dir, scale),
+            velocity: Vec2::new(enemy.vel.x * dir, -enemy.vel.y),
+        };
+        construct(&mut enemy.armature, options);
+        draw(
+            &mut enemy.armature.constructed_bones,
+            &enemy.armature.visuals,
+            textures.get(&enemy.name).unwrap(),
+            &vec![&enemy.armature.styles[0]],
+        );
     }
 }

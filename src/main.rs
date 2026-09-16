@@ -20,6 +20,7 @@ mod bandit;
 mod enemy;
 mod enemy_data;
 mod player;
+mod train;
 
 const GROUND: f32 = 600.;
 const FADE_END: f32 = 20.;
@@ -85,22 +86,6 @@ pub struct MainMenu {
     sign_texes: Vec<Texture2D>,
 }
 
-pub struct TrainRoom {
-    armature: Armature,
-    index: i32,
-}
-
-#[derive(Default)]
-pub struct Train {
-    room_arm: Armature,
-    room_arm_tex: Vec<Texture2D>,
-    wheels: Armature,
-    wheels_tex: Vec<Texture2D>,
-    frame: u32,
-    rooms: Vec<TrainRoom>,
-    noise: Option<Sound>,
-}
-
 #[derive(Default)]
 pub struct Gold {
     pos: Vec2,
@@ -144,12 +129,15 @@ pub struct Game {
     font: Font,
     background: Background,
 
+    rooms_traversed: u32,
+    enemies_killed: u32,
+
     state: GameState,
 
     // Macroquad's time when the game started
     heist_start_time: f64,
 
-    train: Train,
+    train: train::Train,
     menu: MainMenu,
 
     cheats: Cheats,
@@ -293,7 +281,7 @@ pub fn load_menu(menu: &mut MainMenu) {
     (menu.sign, menu.sign_texes) = load_from_memory(title_skf);
 }
 
-pub async fn load_train(train: &mut Train) {
+pub async fn load_train(train: &mut train::Train) {
     let wheels_skf = include_bytes!("../assets/trainwheels.skf");
     (train.wheels, train.wheels_tex) = load_from_memory(wheels_skf);
 
@@ -336,7 +324,9 @@ pub fn main_menu(game: &mut Game) {
     );
 
     root_ui().group(123, window, |ui| {
-        if ui.button(Vec2::new(500., 200.), "Hop in!") && game.state.next != GameStates::Game {
+        let pressed_enter = is_key_pressed(KeyCode::Enter);
+        let button = ui.button(Vec2::new(500., 200.), "Hop in! (Enter)");
+        if (button || pressed_enter) && game.state.next != GameStates::Game {
             game.state.change(GameStates::Game);
         }
     });
@@ -354,13 +344,13 @@ pub fn gaming(game: &mut Game) {
 
     render_background(&mut game.background, &game.player.vel);
 
-    render_train_rooms(&mut game.train, &game.camera, Vec2::new(200., 340.));
+    train::render_train_rooms(&mut game.train, &game.camera, Vec2::new(200., 340.));
 
     // load more rooms as player traverses train
-    generate_train(game);
+    train::generate_train(game);
 
     // process all enemy logic
-    enemy_controller(
+    enemy::enemy_controller(
         &game.camera,
         &mut game.player,
         &mut game.enemies,
@@ -463,7 +453,7 @@ pub fn restart_game(game: &mut Game) {
         visuals: game.train.room_arm.visuals.clone(),
         ..Default::default()
     };
-    game.train.rooms = vec![TrainRoom {
+    game.train.rooms = vec![train::TrainRoom {
         armature: base_armature.clone(),
         index: 0,
     }];
@@ -614,57 +604,6 @@ pub fn gold_controller(
     }
 }
 
-pub fn generate_train(game: &mut Game) {
-    macro_rules! generate {
-        ($idx:expr, $idxs:expr) => {
-            let index = generate_room($idx, $idxs, &mut game.train.rooms, &game.train.room_arm);
-            generate_cleanup($idx, $idxs, game);
-            generate_enemies(&mut game.enemies, &game.enemy_data, index);
-            generate_gold(&mut game.gold, index);
-        };
-    }
-
-    for r in 0..game.train.rooms.len() {
-        let room = &mut game.train.rooms[r];
-        let idx = room.index;
-        let idxs: Vec<i32> = game.train.rooms.iter().map(|room| room.index).collect();
-
-        // load first set of rooms on load
-        if game.train.rooms.len() == 1 {
-            generate!(-1, &idxs);
-            generate!(1, &idxs);
-            break;
-        }
-
-        // room hitbox
-        let padding = 100.;
-        let pos = Vec2::new(825. * idx as f32 - game.camera.x - 400. + padding / 2., 25.);
-        let room_rect = Rect::new(pos.x, pos.y, 825. - padding, 500.);
-        if game.cheats.debug.active {
-            let color = Color::new(0.5, 0., 1., 1.);
-            draw_rectangle_lines(pos.x, pos.y, room_rect.w, room_rect.h, 10., color);
-        }
-
-        // mark player in this room and generate rooms.
-        // a buffer is needed to prevent player's room index jumping around during initial load.
-        let buffer = get_time() - game.heist_start_time > 1.;
-        if game.player.rect.intersect(room_rect) != None && buffer {
-            game.player.room_index = idx;
-
-            let second_last = game.train.rooms.len() - 3;
-            if game.player.vel.x < 0. && r == 1 {
-                // generate rooms to the left
-                generate!(-1, &idxs);
-                break;
-            } else if game.player.vel.x > 0. && r > second_last {
-                // generate rooms to the right
-                generate!(1, &idxs);
-                break;
-            }
-        }
-    }
-}
-
 pub fn generate_cleanup(inc: i32, idxs: &Vec<i32>, game: &mut Game) {
     // remove excess rooms from opposite side
     let last = *idxs.last().unwrap();
@@ -681,7 +620,7 @@ pub fn generate_cleanup(inc: i32, idxs: &Vec<i32>, game: &mut Game) {
 pub fn generate_room(
     inc: i32,
     idxs: &Vec<i32>,
-    rooms: &mut Vec<TrainRoom>,
+    rooms: &mut Vec<train::TrainRoom>,
     room_arm: &Armature,
 ) -> i32 {
     let mut index: i32 = *idxs.last().unwrap();
@@ -693,94 +632,11 @@ pub fn generate_room(
         visuals: room_arm.visuals.clone(),
         ..Default::default()
     };
-    let new_room = TrainRoom { index, armature };
+    let new_room = train::TrainRoom { index, armature };
     rooms.push(new_room);
     rooms.sort_by(|a, b| a.index.cmp(&b.index));
 
     index
-}
-
-pub fn generate_enemies(enemies: &mut Vec<Enemy>, enemy_data: &Vec<Enemy>, index: i32) {
-    let amount = (rand::gen_range(0., 1.) * 3. as f32).round() as i32;
-    let mut spots = vec![40., -60., 160., -160.];
-
-    for _ in 0..amount {
-        let spot = (rand::gen_range(0., 1.) * (spots.len() - 1) as f32).round() as usize;
-        enemies.push(enemy_data[0].clone().init());
-        enemies.last_mut().unwrap().pos = Vec2::new(index as f32 * 825. + spots[spot], GROUND);
-        enemies.last_mut().unwrap().room_index = index;
-        spots.remove(spot);
-    }
-}
-
-pub fn generate_gold(gold: &mut Vec<Gold>, index: i32) {
-    let amount = (rand::gen_range(0., 1.) * 3. as f32).round() as i32;
-    let mut spots = vec![40., -60., 160., -160.];
-
-    for _ in 0..amount {
-        let spot = (rand::gen_range(0., 1.) * (spots.len() - 1) as f32).round() as usize;
-
-        // don't spawn if another gold item is already in this pos
-        let pos = Vec2::new(spots[spot] + index as f32 * 825., 560.);
-        let golds_pos = gold.iter().map(|gold| gold.pos).collect::<Vec<Vec2>>();
-        if golds_pos.contains(&pos) {
-            continue;
-        }
-
-        gold.push(Gold {
-            pos,
-            tex: "coins".to_string(),
-            ..Default::default()
-        });
-        spots.remove(spot);
-    }
-}
-
-pub fn render_train_wheels(train: &mut Train, camera: &Vec2, pos: Vec2) {
-    for i in 0..2 {
-        let options = &ConstructOptions {
-            position: Vec2::new(pos.x - (i as f32 * 375.) - camera.x, pos.y - camera.y),
-            scale: Vec2::new(0.3, 0.3),
-            ..Default::default()
-        };
-        construct(&mut train.wheels, options);
-
-        let bones = &mut train.wheels.constructed_bones;
-        let styles = &vec![&train.wheels.styles[0]];
-        draw(bones, &train.wheels.visuals, &train.wheels_tex, styles);
-    }
-}
-
-pub fn render_train_rooms(train: &mut Train, camera: &Vec2, pos: Vec2) {
-    let wheels = &mut train.wheels;
-    let last_frame = wheels.animations[0].keyframes.last().unwrap().frame;
-    animate(
-        &mut wheels.bones,
-        &mut wheels.inverse_kinematics,
-        &mut wheels.visuals,
-        &vec![&wheels.animations[0]],
-        &vec![train.frame % last_frame],
-        &vec![0],
-    );
-
-    for r in 0..train.rooms.len() {
-        let room = &mut train.rooms[r];
-        let options = &ConstructOptions {
-            position: Vec2::new(825. * room.index as f32 - camera.x, pos.y - camera.y),
-            scale: Vec2::new(0.085, 0.085),
-            ..Default::default()
-        };
-        construct(&mut room.armature, options);
-
-        let bones = &mut room.armature.constructed_bones;
-        let styles = &vec![&train.room_arm.styles[0]];
-        draw(bones, &train.room_arm.visuals, &train.room_arm_tex, styles);
-
-        let pos = Vec2::new(825. * room.index as f32 + 175., pos.y + 375.);
-        render_train_wheels(train, &camera, pos);
-    }
-
-    train.frame += 1;
 }
 
 pub fn camera(game: &mut Game) {
@@ -794,46 +650,6 @@ pub fn camera(game: &mut Game) {
     go_to_zero(&mut game.camera_offset.y, 0.5);
 
     game.camera -= window / 2.;
-}
-
-pub fn enemy_controller(
-    camera: &Vec2,
-    player: &mut Player,
-    enemies: &mut Vec<Enemy>,
-    textures: &HashMap<String, Vec<Texture2D>>,
-    cheats: &Cheats,
-) {
-    // remove dead enemies that are off-screen
-    enemies.retain(|enemy| {
-        let pos = enemy.pos - *camera;
-        !(enemy.health <= 0 && (pos.x < -200. || pos.x > screen_width() + 200.))
-    });
-
-    for e in 0..enemies.len() {
-        let enemy = &mut enemies[e];
-
-        // process enemy depending on its type
-        if enemy.name == "bandit" {
-            bandit::run(enemy, player, cheats, camera);
-        }
-
-        // general enemy stuff
-        let scale = 0.25;
-        let dir = if enemy.facing_right { 1. } else { -1. };
-        let position = Vec2::new(enemy.pos.x - camera.x, enemy.pos.y - camera.y);
-        let options = &ConstructOptions {
-            position,
-            scale: Vec2::new(scale * dir, scale),
-            velocity: Vec2::new(enemy.vel.x * dir, -enemy.vel.y),
-        };
-        construct(&mut enemy.armature, options);
-        draw(
-            &mut enemy.armature.constructed_bones,
-            &enemy.armature.visuals,
-            textures.get(&enemy.name).unwrap(),
-            &vec![&enemy.armature.styles[0]],
-        );
-    }
 }
 
 pub async fn custom_style() {
@@ -923,6 +739,10 @@ pub fn shoot(game: &mut Game) {
         enemy.hurt = true;
         if enemy.health > 0 {
             enemy.health -= 1;
+
+            if enemy.health == 0 {
+                game.enemies_killed += 1;
+            }
 
             // knock enemy backward
             enemy.vel.y = -4.;
