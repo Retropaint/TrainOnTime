@@ -29,19 +29,11 @@ pub fn run(enemy: &mut Enemy, player: &mut Player, cheats: &Cheats, camera: &Vec
     } else {
         player.pos
     };
-    let rel_pos = target - enemy.pos;
+    let relative_pos = target - enemy.pos;
 
     animation_controller(&mut enemy.armature, &mut enemy.anims.anims);
 
-    if enemy.pos.y < GROUND {
-        // airborne
-        if enemy.vel.y < 10. {
-            enemy.vel.y += 0.4;
-        }
-    } else {
-        // grounded
-        enemy.vel.y = 0.;
-    }
+    enemy.gravity();
 
     // dead
     if enemy.health <= 0 {
@@ -55,60 +47,10 @@ pub fn run(enemy: &mut Enemy, player: &mut Player, cheats: &Cheats, camera: &Vec
     if !enemy.attacking {
         // chase player
         if enemy.noticed_frames >= 20 {
-            enemy.facing_right = target.x > enemy.pos.x;
-            if enemy.facing_right {
-                enemy.vel.x = enemy.speed.min(enemy.vel.x + enemy.accel);
-            } else {
-                enemy.vel.x = (-enemy.speed).max(enemy.vel.x - enemy.accel);
-            }
-
-            if enemy.pos.y < GROUND {
-                // airborne
-                if enemy.vel.y < 0. {
-                    enemy.anims.set(Anim::new(JUMP, 20, false));
-                    enemy.started_landing = true;
-                } else {
-                    enemy.anims.set(Anim::new(LAND, 20, false));
-                }
-            } else {
-                // grounded
-                enemy.anims.remove(LAND);
-                if enemy.vel.x.abs() < 0. {
-                    enemy.anims.new(Anim::new(IDLE, 10, true));
-                    enemy.anims.new(Anim::new(BREATH, 0, true));
-                    enemy.anims.new(Anim::new(BLINK, 0, true));
-                }
-
-                if enemy.started_landing {
-                    enemy.anims.new(Anim::new(SQUASH, 0, false));
-                    enemy.started_landing = false;
-                }
-
-                // jump if player is in the air
-                if rel_pos.x.abs() < 200. && rel_pos.y.abs() > 100. {
-                    //enemy.vel.y = -enemy.jump;
-                }
-            }
+            enemy.chase_player(target, IDLE, BREATH, BLINK);
         }
-
-        // running animation state
-        if enemy.vel.x.abs() > 0. && enemy.vel.y == 0. {
-            if enemy.facing_right && enemy.vel.x < 0. {
-                enemy.anims.new(Anim::new(TURN, 20, false));
-            } else if !enemy.facing_right && enemy.vel.x > 0. {
-                enemy.anims.new(Anim::new(TURN, 20, false));
-            } else {
-                enemy.anims.new(Anim::new(RUN, 20, true));
-            }
-        }
-
-        // attack player if close enough
-        if rel_pos.x.abs() < 100. && !enemy.hurt {
-            enemy.attacking = true;
-            enemy.attack_frame = 0;
-            enemy.anims.set(Anim::new(ATTACK, 5, false));
-            enemy.vel.x = 0.;
-        }
+        enemy.move_anim_controller(TURN, RUN);
+        enemy.attack_player_check(100., relative_pos, ATTACK);
     } else {
         // attacking player
         let anims = &enemy.anims.anims;
@@ -141,42 +83,16 @@ pub fn run(enemy: &mut Enemy, player: &mut Player, cheats: &Cheats, camera: &Vec
     }
 
     if enemy.hurt {
-        // stop attacking
-        if enemy.attacking {
-            enemy.anims.clear();
-            enemy.attacking = false;
-        }
-
-        enemy.anims.new(Anim::new(HURT, 20, false));
-        let anims = &mut enemy.anims.anims;
-        if anims.iter().find(|anim| anim.name == HURT).unwrap().cycles == 1 {
-            enemy.hurt = false;
-            enemy.anims.remove(HURT);
-        }
+        enemy.hurt_controller(HURT);
     }
 
     if enemy.noticed_frames != -1 {
-        // look at player
-        let looker = &mut enemy.armature.bones[4];
-        looker.pos.x = rel_pos.x * if enemy.facing_right { 1. } else { -1. };
-        looker.pos.y = -(rel_pos.y - 340.);
-        let looker_pos = looker.pos;
-
-        // flip head when looking the other way
-        let bones = &mut enemy.armature.bones;
-        let head = bones.iter_mut().find(|bone| bone.name == "Head").unwrap();
-        head.scale.y = if looker_pos.x < 0. { -1. } else { 1. };
+        enemy.look_at_player(relative_pos, 4, "Head");
     } else {
         enemy.anims.set(Anim::new(IDLE1, 0, true));
     }
 
-    // enemy will notice player if they step in the same room
-    if player.room_index == enemy.room_index && enemy.noticed_frames == -1 {
-        enemy.noticed_frames = 0;
-        enemy.anims.set(Anim::new(NOTICED, 0, false));
-        enemy.facing_right = target.x > enemy.pos.x;
-        enemy.vel.y = -5.;
-    }
+    enemy.notice_player(player, target, NOTICED);
 
     enemy.pos += enemy.vel;
 

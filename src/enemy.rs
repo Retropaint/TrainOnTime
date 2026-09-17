@@ -51,6 +51,107 @@ impl Enemy {
         self.noticed_frames = -1;
         self
     }
+
+    // enemy will notice player if they step in the same room
+    pub fn notice_player(self: &mut Self, player: &Player, target: Vec2, noticed_anim: &str) {
+        if player.room_index == self.room_index && self.noticed_frames == -1 {
+            self.noticed_frames = 0;
+            self.anims.set(Anim::new(noticed_anim, 0, false));
+            self.facing_right = target.x > self.pos.x;
+            self.vel.y = -5.;
+        }
+    }
+
+    pub fn look_at_player(self: &mut Self, rel_pos: Vec2, looker_idx: usize, head_bone: &str) {
+        // look at player
+        let looker = &mut self.armature.bones[looker_idx];
+        looker.pos.x = rel_pos.x * if self.facing_right { 1. } else { -1. };
+        looker.pos.y = -(rel_pos.y - 340.);
+        let looker_pos = looker.pos;
+
+        // flip head when looking the other way
+        let bones = &mut self.armature.bones;
+        let head = bones
+            .iter_mut()
+            .find(|bone| bone.name == head_bone)
+            .unwrap();
+        head.scale.y = if looker_pos.x < 0. { -1. } else { 1. };
+    }
+
+    pub fn gravity(self: &mut Self) {
+        if self.pos.y < GROUND {
+            // airborne
+            if self.vel.y < 10. {
+                self.vel.y += 0.4;
+            }
+        } else {
+            // grounded
+            self.vel.y = 0.;
+        }
+    }
+
+    pub fn chase_player(
+        self: &mut Self,
+        target: Vec2,
+        idle_anim: &str,
+        breath_anim: &str,
+        blink_anim: &str,
+    ) {
+        self.facing_right = target.x > self.pos.x;
+        if self.facing_right {
+            self.vel.x = self.speed.min(self.vel.x + self.accel);
+        } else {
+            self.vel.x = (-self.speed).max(self.vel.x - self.accel);
+        }
+
+        if self.vel.x.abs() < 0. {
+            self.anims.new(Anim::new(idle_anim, 10, true));
+            self.anims.new(Anim::new(breath_anim, 0, true));
+            self.anims.new(Anim::new(blink_anim, 0, true));
+        }
+    }
+
+    pub fn move_anim_controller(self: &mut Self, turn_anim: &str, run_anim: &str) {
+        if self.vel.x.abs() > 0. {
+            if self.facing_right && self.vel.x < 0. {
+                self.anims.new(Anim::new(turn_anim, 20, false));
+            } else if !self.facing_right && self.vel.x > 0. {
+                self.anims.new(Anim::new(turn_anim, 20, false));
+            } else {
+                self.anims.new(Anim::new(run_anim, 20, true));
+            }
+        }
+    }
+
+    pub fn attack_player_check(self: &mut Self, range: f32, relative_pos: Vec2, attack_anim: &str) {
+        if relative_pos.x.abs() < range && !self.hurt && self.noticed_frames > 30 {
+            self.attacking = true;
+            self.attack_frame = 0;
+            self.anims.set(Anim::new(attack_anim, 5, false));
+            self.vel.x = 0.;
+        }
+    }
+
+    pub fn hurt_controller(self: &mut Self, hurt_anim: &str) {
+        // stop attacking
+        if self.attacking {
+            self.anims.clear();
+            self.attacking = false;
+        }
+
+        self.anims.new(Anim::new(hurt_anim, 20, false));
+        let anims = &mut self.anims.anims;
+        if anims
+            .iter()
+            .find(|anim| anim.name == hurt_anim)
+            .unwrap()
+            .cycles
+            == 1
+        {
+            self.hurt = false;
+            self.anims.remove(hurt_anim);
+        }
+    }
 }
 
 pub fn enemy_controller(
