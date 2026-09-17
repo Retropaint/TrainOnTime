@@ -79,7 +79,6 @@ pub fn animation_controller(armature: &mut Armature, anims: &mut Vec<Anim>) {
         }
 
         let og_animations = &armature.animations;
-        println!("{}", anim.name);
         let animation = og_animations.iter().find(|a| a.name == anim.name).unwrap();
         let last_frame = animation.keyframes.last().unwrap().frame;
 

@@ -144,7 +144,8 @@ pub fn generate_enemies(enemies: &mut Vec<Enemy>, enemy_data: &Vec<Enemy>, room_
 
     for _ in 0..amount {
         let spot = (rand::gen_range(0., 1.) * (spots.len() - 1) as f32).round() as usize;
-        enemies.push(enemy_data[0].clone().init());
+        let chosen = (rand::gen_range(0., 1.) * 1. as f32).round() as usize;
+        enemies.push(enemy_data[chosen].clone().init());
         enemies.last_mut().unwrap().pos = Vec2::new(room_index as f32 * 825. + spots[spot], GROUND);
         enemies.last_mut().unwrap().room_index = room_index;
         spots.remove(spot);

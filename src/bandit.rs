@@ -112,29 +112,31 @@ pub fn run(enemy: &mut Enemy, player: &mut Player, cheats: &Cheats, camera: &Vec
     } else {
         // attacking player
         let anims = &enemy.anims.anims;
-        let attack_anim = anims.iter().find(|anim| anim.name == ATTACK).unwrap();
-        if attack_anim.cycles == 1 {
-            enemy.attacking = false;
-            enemy.anims.clear();
-        }
+        let attack_anim = anims.iter().find(|anim| anim.name == ATTACK);
+        if attack_anim != None {
+            if attack_anim.unwrap().cycles == 1 {
+                enemy.attacking = false;
+                enemy.anims.clear();
+            }
 
-        // create attack rect, and hurt player if touching
-        let pos = Vec2::new(enemy.pos.x - camera.x, enemy.pos.y - camera.y);
-        let left = if enemy.facing_right { 0. } else { 100. };
-        let attack_rect = Rect::new(pos.x - left, pos.y - 100., 100., 100.);
-        if attack_rect.intersect(player.rect) != None && enemy.attack_frame > 20 {
-            player.hurt(enemy.pos, 1);
-        }
+            // create attack rect, and hurt player if touching
+            let pos = Vec2::new(enemy.pos.x - camera.x, enemy.pos.y - camera.y);
+            let left = if enemy.facing_right { 0. } else { 100. };
+            let attack_rect = Rect::new(pos.x - left, pos.y - 100., 100., 100.);
+            if attack_rect.intersect(player.rect) != None && enemy.attack_frame > 20 {
+                player.hurt(enemy.pos, 1);
+            }
 
-        if cheats.debug.active {
-            draw_rectangle_lines(
-                attack_rect.x,
-                attack_rect.y,
-                attack_rect.w,
-                attack_rect.h,
-                5.,
-                Color::new(1., 0., 0., 1.),
-            );
+            if cheats.debug.active {
+                draw_rectangle_lines(
+                    attack_rect.x,
+                    attack_rect.y,
+                    attack_rect.w,
+                    attack_rect.h,
+                    5.,
+                    Color::new(1., 0., 0., 1.),
+                );
+            }
         }
     }
 

@@ -20,6 +20,7 @@ mod bandit;
 mod enemy;
 mod enemy_data;
 mod player;
+mod ranger;
 mod train;
 
 const GROUND: f32 = 600.;

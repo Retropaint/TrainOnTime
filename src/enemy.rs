@@ -72,6 +72,8 @@ pub fn enemy_controller(
         // process enemy depending on its type
         if enemy.name == "bandit" {
             bandit::run(enemy, player, cheats, camera);
+        } else {
+            ranger::run(enemy, player, cheats, camera);
         }
 
         // general enemy stuff
