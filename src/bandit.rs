@@ -3,19 +3,19 @@ use player::Player;
 
 use crate::*;
 
-const IDLE: usize = 0;
-const BREATH: usize = 1;
-const BLINK: usize = 2;
-const RUN: usize = 3;
-const TURN: usize = 5;
-const LAND: usize = 6;
-const SQUASH: usize = 7;
-const JUMP: usize = 8;
-const ATTACK: usize = 9;
-const HURT: usize = 10;
-const DEAD: usize = 11;
-const IDLE1: usize = 12;
-const NOTICED: usize = 13;
+const IDLE: &str = "Idle";
+const BREATH: &str = "Breath";
+const BLINK: &str = "Blink";
+const RUN: &str = "Running";
+const TURN: &str = "Turn";
+const LAND: &str = "Landing";
+const SQUASH: &str = "Squash";
+const JUMP: &str = "Jumping";
+const ATTACK: &str = "Attack";
+const HURT: &str = "Hurt";
+const DEAD: &str = "Dead";
+const IDLE1: &str = "Idle1";
+const NOTICED: &str = "Noticed";
 
 pub fn run(enemy: &mut Enemy, player: &mut Player, cheats: &Cheats, camera: &Vec2) {
     // pick a random direction if player is dead
@@ -112,7 +112,7 @@ pub fn run(enemy: &mut Enemy, player: &mut Player, cheats: &Cheats, camera: &Vec
     } else {
         // attacking player
         let anims = &enemy.anims.anims;
-        let attack_anim = anims.iter().find(|anim| anim.idx == ATTACK).unwrap();
+        let attack_anim = anims.iter().find(|anim| anim.name == ATTACK).unwrap();
         if attack_anim.cycles == 1 {
             enemy.attacking = false;
             enemy.anims.clear();
@@ -147,7 +147,7 @@ pub fn run(enemy: &mut Enemy, player: &mut Player, cheats: &Cheats, camera: &Vec
 
         enemy.anims.new(Anim::new(HURT, 20, false));
         let anims = &mut enemy.anims.anims;
-        if anims.iter().find(|anim| anim.idx == HURT).unwrap().cycles == 1 {
+        if anims.iter().find(|anim| anim.name == HURT).unwrap().cycles == 1 {
             enemy.hurt = false;
             enemy.anims.remove(HURT);
         }

@@ -47,6 +47,7 @@ impl Enemy {
     pub fn init(mut self) -> Enemy {
         self.speed += rand::gen_range(-1., 1.) * self.speed_offset;
         self.jump += rand::gen_range(-1., 1.) * self.jump_offset;
+        self.facing_right = rand::gen_range(0., 1.) > 0.5;
         self.noticed_frames = -1;
         self
     }

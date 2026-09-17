@@ -1,4 +1,4 @@
-use rusty_skelform::Armature;
+use rusty_skelform::{Animation, Armature};
 use rusty_skelform_macroquad::animate;
 
 #[derive(Default, Clone)]
@@ -8,7 +8,7 @@ pub struct Anims {
 
 #[derive(PartialEq, Debug, Clone)]
 pub struct Anim {
-    pub idx: usize,
+    pub name: String,
     pub frame: u32,
     pub smooth: u32,
     pub is_loop: bool,
@@ -16,9 +16,9 @@ pub struct Anim {
 }
 
 impl Anim {
-    pub fn new(idx: usize, smooth: u32, is_loop: bool) -> Anim {
+    pub fn new(name: &str, smooth: u32, is_loop: bool) -> Anim {
         Anim {
-            idx,
+            name: name.to_string(),
             frame: 0,
             is_loop,
             smooth,
@@ -30,20 +30,20 @@ impl Anim {
 impl Anims {
     pub fn new(self: &mut Self, anim: Anim) {
         // don't add if anim is already playing
-        if self.anims.iter().find(|a| a.idx == anim.idx) != None {
+        if self.anims.iter().find(|a| a.name == anim.name) != None {
             return;
         }
 
         self.anims.push(anim)
     }
 
-    pub fn remove(self: &mut Self, idx: usize) {
-        self.anims.retain(|anim| anim.idx != idx);
+    pub fn remove(self: &mut Self, name: &str) {
+        self.anims.retain(|anim| anim.name != name);
     }
 
     pub fn set(self: &mut Self, anim: Anim) {
         // don't set if anim is already playing
-        if self.anims.iter().find(|a| a.idx == anim.idx) != None {
+        if self.anims.iter().find(|a| a.name == anim.name) != None {
             return;
         }
 
@@ -57,7 +57,7 @@ impl Anims {
     pub fn debug(self: &Self) {
         println!("---");
         for anim in &self.anims {
-            print!("{} {}", anim.idx, anim.cycles);
+            print!("{} {}", anim.name, anim.cycles);
             println!("")
         }
     }
@@ -70,7 +70,7 @@ pub fn animation_controller(armature: &mut Armature, anims: &mut Vec<Anim>) {
 
     let mut frames = vec![];
     let mut smooth_frames = vec![];
-    let mut animations = vec![];
+    let mut animations: Vec<&Animation> = vec![];
 
     for anim in anims {
         // skip animations that have more than one cycle and should only be played once
@@ -78,7 +78,9 @@ pub fn animation_controller(armature: &mut Armature, anims: &mut Vec<Anim>) {
             continue;
         }
 
-        let animation = &armature.animations[anim.idx];
+        let og_animations = &armature.animations;
+        println!("{}", anim.name);
+        let animation = og_animations.iter().find(|a| a.name == anim.name).unwrap();
         let last_frame = animation.keyframes.last().unwrap().frame;
 
         // increase cycles if last frame was played

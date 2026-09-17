@@ -325,7 +325,7 @@ pub fn main_menu(game: &mut Game) {
 
     root_ui().group(123, window, |ui| {
         let pressed_enter = is_key_pressed(KeyCode::Enter);
-        let button = ui.button(Vec2::new(500., 200.), "Hop in! (Enter)");
+        let button = ui.button(Vec2::new(500., 200.), "Hop in!");
         if (button || pressed_enter) && game.state.next != GameStates::Game {
             game.state.change(GameStates::Game);
         }

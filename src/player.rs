@@ -8,17 +8,17 @@ use rusty_skelform::{Animation, Armature};
 use rusty_skelform_macroquad::{ConstructOptions, animate, construct, draw, load_from_memory};
 use std::collections::HashMap;
 
-const IDLE: usize = 0;
-const BREATH: usize = 1;
-const BLINK: usize = 2;
-const RUN: usize = 3;
-const TURN: usize = 5;
-const LAND: usize = 6;
-const SQUASH: usize = 7;
-const JUMP: usize = 8;
-const SHOOT: usize = 9;
-const HURT: usize = 10;
-const DEAD: usize = 11;
+const IDLE: &str = "Idle";
+const BREATH: &str = "Breathing";
+const BLINK: &str = "Blinking";
+const RUN: &str = "Running";
+const TURN: &str = "Turning";
+const LAND: &str = "Landing";
+const SQUASH: &str = "Squash";
+const JUMP: &str = "Jumping";
+const SHOOT: &str = "Shooting";
+const HURT: &str = "Hurt";
+const DEAD: &str = "Dead";
 
 #[derive(Default)]
 pub struct Player {
@@ -78,7 +78,7 @@ impl Player {
 
     pub fn init(&mut self) {
         self.anim_time = 0;
-        self.anims.clear();
+        self.anims.set(Anim::new(IDLE, 0, true));
         self.pos = Vec2::new(0., GROUND);
         self.accel = 0.3;
         self.max_speed = 6.;
