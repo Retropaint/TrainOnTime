@@ -91,7 +91,7 @@ pub struct MainMenu {
 pub struct Gold {
     pos: Vec2,
     tex: String,
-    gravity: f32,
+    vel: Vec2,
     pickup_frame: u32,
 }
 
@@ -369,7 +369,7 @@ pub fn gaming(game: &mut Game) {
         &mut game.bullets,
         game.bullet_tex.as_ref().unwrap(),
         &game.camera,
-        &mut game.player
+        &mut game.player,
     );
 
     // shake camera when player gets hurt
@@ -384,12 +384,12 @@ pub fn gaming(game: &mut Game) {
             continue;
         }
 
-        let rand = rand::gen_range(0., 1.);
-        if rand > 0.5 {
+        if rand::gen_range(0., 1.) > 0.5 {
+            let vel_x = if enemy.facing_right { 1. } else { -1. };
             game.gold.push(Gold {
                 pos: Vec2::new(enemy.pos.x, enemy.pos.y - 100.),
                 tex: "coins".to_string(),
-                gravity: -10.,
+                vel: Vec2::new(rand::gen_range(0.1, 3.) * vel_x, -10.),
                 ..Default::default()
             });
         }
@@ -458,6 +458,8 @@ pub fn game_over(game: &mut Game) {
 pub fn restart_game(game: &mut Game) {
     game.heist_start_time = -1.;
     game.player.life = 3;
+    game.gold_amount = 0;
+    game.gold_amount_ui = 0;
     game.enemies = vec![];
     game.gold = vec![];
     game.player.init();
@@ -596,13 +598,14 @@ pub fn gold_controller(
             // gravity
             let ground_offset = 40.;
             if gold.pos.y < GROUND - ground_offset {
-                gold.gravity += 0.7;
+                gold.vel.y += 0.7;
             } else {
-                gold.gravity = 0.;
+                gold.vel = Vec2::new(0., 0.);
                 gold.pos.y = GROUND - ground_offset
             }
 
-            gold.pos.y += gold.gravity.min((GROUND - ground_offset) - gold.pos.y);
+            gold.pos.x += gold.vel.x;
+            gold.pos.y += gold.vel.y.min((GROUND - ground_offset) - gold.pos.y);
         } else {
             let opacity = (gold.pickup_frame as f32 / 120.).min(1.);
             let params = TextParams {
