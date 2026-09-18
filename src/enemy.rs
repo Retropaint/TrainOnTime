@@ -6,6 +6,31 @@ use rusty_skelform::Armature;
 
 use crate::*;
 
+pub enum BulletType {
+    Player,
+    Enemy,
+}
+
+pub struct Bullet {
+    pub pos: Vec2,
+    pub rot: f32,
+    pub bulletType: BulletType,
+}
+
+impl Bullet {
+    pub fn init() {}
+}
+
+impl Default for Bullet {
+    fn default() -> Self {
+        Bullet {
+            pos: Vec2::new(0., 0.),
+            rot: 0.,
+            bulletType: BulletType::Enemy,
+        }
+    }
+}
+
 #[derive(Default, Clone)]
 pub struct Enemy {
     pub name: String,
@@ -158,6 +183,7 @@ pub fn enemy_controller(
     camera: &Vec2,
     player: &mut Player,
     enemies: &mut Vec<Enemy>,
+    bullets: &mut Vec<Bullet>,
     textures: &HashMap<String, Vec<Texture2D>>,
     cheats: &Cheats,
 ) {
@@ -174,7 +200,7 @@ pub fn enemy_controller(
         if enemy.name == "bandit" {
             bandit::run(enemy, player, cheats, camera);
         } else {
-            ranger::run(enemy, player, cheats, camera);
+            ranger::run(enemy, player, bullets);
         }
 
         // general enemy stuff
@@ -193,5 +219,40 @@ pub fn enemy_controller(
             textures.get(&enemy.name).unwrap(),
             &vec![&enemy.armature.styles[0]],
         );
+    }
+}
+
+pub fn bullet_controller(
+    bullets: &mut Vec<Bullet>,
+    bullet_tex: &Texture2D,
+    camera: &Vec2,
+    player: &mut Player,
+) {
+    // remove off-screen bullets
+    bullets.retain(|bullet| {
+        let pos = bullet.pos - *camera;
+        pos.x > 0. && pos.x < screen_width() && pos.y > 0. && pos.y < screen_height()
+    });
+
+    for bullet in bullets {
+        // move bullet based on its angle
+        let speed = 10.;
+        bullet.pos += Vec2::new(bullet.rot.cos() * speed, bullet.rot.sin() * speed);
+
+        // draw bullet
+        let default = DrawTextureParams {
+            dest_size: Some(Vec2::new(10., 10.)),
+            rotation: bullet.rot,
+            ..Default::default()
+        };
+        let pos = bullet.pos - *camera;
+        draw_texture_ex(&bullet_tex, pos.x, pos.y, WHITE, default);
+
+        // collision detection
+        let rect = Rect::new(pos.x, pos.y, 10., 10.);
+        if rect.intersect(player.rect) != None && player.has_control() {
+            player.hurt(bullet.pos, 1);
+            bullet.pos.x = 99999999.;
+        }
     }
 }

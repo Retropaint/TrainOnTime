@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 
 use animator::{Anim, Anims};
-use enemy::Enemy;
+use enemy::{Bullet, Enemy};
 use macroquad::{
     audio::{PlaySoundParams, Sound, load_sound, load_sound_from_bytes, play_sound},
     prelude::*,
@@ -129,6 +129,8 @@ pub struct Game {
     gold_amount_ui: u32,
     font: Font,
     background: Background,
+    bullet_tex: Option<Texture2D>,
+    bullets: Vec<Bullet>,
 
     rooms_traversed: u32,
     enemies_killed: u32,
@@ -154,6 +156,9 @@ async fn main() {
 
     let black = include_bytes!("../assets/black.png");
     game.state.black = Some(Texture2D::from_file_with_format(black, None));
+
+    let bullet = include_bytes!("../assets/bullet.png");
+    game.bullet_tex = Some(Texture2D::from_file_with_format(bullet, None));
 
     load_background(&mut game.background);
 
@@ -355,8 +360,16 @@ pub fn gaming(game: &mut Game) {
         &game.camera,
         &mut game.player,
         &mut game.enemies,
+        &mut game.bullets,
         &game.enemy_textures,
         &game.cheats,
+    );
+
+    enemy::bullet_controller(
+        &mut game.bullets,
+        game.bullet_tex.as_ref().unwrap(),
+        &game.camera,
+        &mut game.player
     );
 
     // shake camera when player gets hurt

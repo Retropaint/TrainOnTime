@@ -17,7 +17,7 @@ const DEAD: &str = "Dead";
 const IDLE1: &str = "Idle1";
 const NOTICED: &str = "Noticed";
 
-pub fn run(enemy: &mut Enemy, player: &mut Player, cheats: &Cheats, camera: &Vec2) {
+pub fn run(enemy: &mut Enemy, player: &mut Player, bullets: &mut Vec<Bullet>) {
     // pick a random direction if player is dead
     if player.life <= 0 && enemy.player_dead_dir == 0 {
         enemy.player_dead_dir = if rand::gen_range(0., 1.) > 0.5 { -1 } else { 1 };
@@ -61,6 +61,15 @@ pub fn run(enemy: &mut Enemy, player: &mut Player, cheats: &Cheats, camera: &Vec
             }
 
             // create bullet
+            if enemy.attack_frame == 18 {
+                let muzzle = Vec2::new(60. * if enemy.facing_right { 1. } else { -1. }, -85.);
+                let angle_pos = Vec2::new(relative_pos.x, relative_pos.y - 10.);
+                bullets.push(Bullet {
+                    pos: Vec2::new(enemy.pos.x + muzzle.x, enemy.pos.y + muzzle.y),
+                    rot: angle_pos.y.atan2(angle_pos.x),
+                    ..Default::default()
+                })
+            }
         }
     }
 
