@@ -49,7 +49,7 @@ pub fn run(enemy: &mut Enemy, player: &mut Player, bullets: &mut Vec<Bullet>) {
             enemy.chase_player(target, IDLE, BREATH, BLINK);
         }
         enemy.move_anim_controller(TURN, RUN);
-        enemy.attack_player_check(250., relative_pos, ATTACK);
+        enemy.attack_player_check(350., relative_pos, ATTACK);
     } else {
         // attacking player
         let anims = &enemy.anims.anims;
