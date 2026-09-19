@@ -677,28 +677,6 @@ pub fn generate_cleanup(inc: i32, idxs: &Vec<i32>, game: &mut Game) {
         .retain(|enemy| enemy.noticed_frames >= 0 || allowed.contains(&enemy.room_index));
 }
 
-pub fn generate_room(
-    inc: i32,
-    idxs: &Vec<i32>,
-    rooms: &mut Vec<train::TrainRoom>,
-    room_arm: &Armature,
-) -> i32 {
-    let mut index: i32 = *idxs.last().unwrap();
-    while idxs.contains(&index) {
-        index += inc;
-    }
-    let armature = Armature {
-        bones: room_arm.bones.clone(),
-        visuals: room_arm.visuals.clone(),
-        ..Default::default()
-    };
-    let new_room = train::TrainRoom { index, armature };
-    rooms.push(new_room);
-    rooms.sort_by(|a, b| a.index.cmp(&b.index));
-
-    index
-}
-
 pub fn camera(game: &mut Game) {
     let window = Vec2::new(screen_width().next_down(), screen_height().next_down());
     game.camera.x = game.player.pos.x;

@@ -84,6 +84,28 @@ pub fn generate_train(game: &mut Game) {
     }
 }
 
+pub fn generate_room(
+    inc: i32,
+    idxs: &Vec<i32>,
+    rooms: &mut Vec<train::TrainRoom>,
+    room_arm: &Armature,
+) -> i32 {
+    let mut index: i32 = *idxs.last().unwrap();
+    while idxs.contains(&index) {
+        index += inc;
+    }
+    let armature = Armature {
+        bones: room_arm.bones.clone(),
+        visuals: room_arm.visuals.clone(),
+        ..Default::default()
+    };
+    let new_room = train::TrainRoom { index, armature };
+    rooms.push(new_room);
+    rooms.sort_by(|a, b| a.index.cmp(&b.index));
+
+    index
+}
+
 pub fn render_train_rooms(train: &mut Train, camera: &Vec2, pos: Vec2) {
     let wheels = &mut train.wheels;
     let last_frame = wheels.animations[0].keyframes.last().unwrap().frame;
