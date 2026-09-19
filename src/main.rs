@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::{collections::HashMap, io::Cursor};
 
 use animator::{Anim, Anims};
 use enemy::{Bullet, Enemy};
@@ -9,7 +9,7 @@ use macroquad::{
     ui::{Skin, root_ui, widgets},
     window,
 };
-use miniquad::window::set_window_size;
+use miniquad::window::{set_mouse_cursor, set_window_size};
 use player::Player;
 use rusty_skelform::{Animation, Armature, Bone, Visuals};
 use rusty_skelform_macroquad::{ConstructOptions, animate, construct, draw, load_from_memory};
@@ -131,6 +131,8 @@ pub struct Game {
     background: Background,
     bullet_tex: Option<Texture2D>,
     bullets: Vec<Bullet>,
+    crosshair: Armature,
+    crosshair_tex: Vec<Texture2D>,
 
     rooms_traversed: u32,
     enemies_killed: u32,
@@ -160,10 +162,13 @@ async fn main() {
     let bullet = include_bytes!("../assets/bullet.png");
     game.bullet_tex = Some(Texture2D::from_file_with_format(bullet, None));
 
+    let crosshair_skf = include_bytes!("../assets/crosshair.skf");
+    (game.crosshair, game.crosshair_tex) = load_from_memory(crosshair_skf);
+
     load_background(&mut game.background);
 
     // load train assets
-    load_train(&mut game.train).await;
+    train::load_train(&mut game.train).await;
 
     // load menu
     load_menu(&mut game.menu);
@@ -287,18 +292,6 @@ pub fn load_menu(menu: &mut MainMenu) {
     (menu.sign, menu.sign_texes) = load_from_memory(title_skf);
 }
 
-pub async fn load_train(train: &mut train::Train) {
-    let wheels_skf = include_bytes!("../assets/trainwheels.skf");
-    (train.wheels, train.wheels_tex) = load_from_memory(wheels_skf);
-
-    let rooms_skf = include_bytes!("../assets/trainrooms.skf");
-    (train.room_arm, train.room_arm_tex) = load_from_memory(rooms_skf);
-
-    let train_snd = load_sound_from_bytes(include_bytes!("../assets/audio/train.ogg"));
-    train.noise = Some(train_snd.await.unwrap());
-    play_snd(train.noise.as_ref().unwrap(), true, 0.1);
-}
-
 pub fn window_size() {
     // account for title bars in certain OSs
     #[cfg(target_os = "macos")]
@@ -311,12 +304,20 @@ pub fn window_size() {
 pub fn main_menu(game: &mut Game) {
     let window = Vec2::new(screen_width().next_down(), screen_height().next_down());
 
+    // room background
+    let params = DrawTextureParams {
+        dest_size: Some(Vec2::new(1500., 1500.)),
+        ..Default::default()
+    };
+    let tex = game.train.room_tex.as_ref().unwrap();
+    draw_texture_ex(tex, -20., -20., WHITE, params);
+
     // Title sign
     let note_sway = (game.frame as f32 % 5.) * -10.;
     construct(
         &mut game.menu.sign,
         &ConstructOptions {
-            position: Vec2::new(400., 700.),
+            position: Vec2::new(window.x / 2., 700.),
             velocity: Vec2::new(note_sway, 0.),
             scale: Vec2::new(0.5, 0.5),
             ..Default::default()
@@ -331,7 +332,7 @@ pub fn main_menu(game: &mut Game) {
 
     root_ui().group(123, window, |ui| {
         let pressed_enter = is_key_pressed(KeyCode::Enter);
-        let button = ui.button(Vec2::new(500., 200.), "Hop in!");
+        let button = ui.button(Vec2::new(window.x / 2. + 50., 200.), "Hop in!");
         if (button || pressed_enter) && game.state.next != GameStates::Game {
             game.state.change(GameStates::Game);
         }
@@ -422,6 +423,48 @@ pub fn gaming(game: &mut Game) {
         shoot(game);
         game.player.shot = false;
     }
+
+    show_mouse(false);
+    if !game.player.reload {
+        animate(
+            &mut game.crosshair.bones,
+            &mut game.crosshair.inverse_kinematics,
+            &mut game.crosshair.visuals,
+            &vec![&game.crosshair.animations[6 - game.player.ammo as usize]],
+            &vec![game.player.shot_frame],
+            &vec![0],
+        );
+    } else {
+        animate(
+            &mut game.crosshair.bones,
+            &mut game.crosshair.inverse_kinematics,
+            &mut game.crosshair.visuals,
+            &vec![&game.crosshair.animations[7]],
+            &vec![((game.player.shot_frame) as f32 / 1.5) as u32],
+            &vec![0],
+        );
+        if game.player.shot_frame == 90 {
+            game.player.ammo = 6;
+            game.player.reload = false;
+        }
+    }
+    construct(
+        &mut game.crosshair,
+        &ConstructOptions {
+            position: Vec2::new(mouse_position().0, mouse_position().1),
+            scale: Vec2::new(0.05, 0.05),
+            ..Default::default()
+        },
+    );
+    for b in 0..game.crosshair.bones.len() {
+        game.crosshair.constructed_bones[b].hidden = game.crosshair.bones[b].hidden;
+    }
+    draw(
+        &mut game.crosshair.constructed_bones,
+        &game.crosshair.visuals,
+        &game.crosshair_tex,
+        &vec![&game.crosshair.styles[0]],
+    );
 
     // increment gold_amount_ui to the actual amount
     let inc_speed = 3;

@@ -14,6 +14,22 @@ pub struct Train {
     pub frame: u32,
     pub rooms: Vec<TrainRoom>,
     pub noise: Option<Sound>,
+    pub room_tex: Option<Texture2D>,
+}
+
+pub async fn load_train(train: &mut Train) {
+    let wheels_skf = include_bytes!("../assets/trainwheels.skf");
+    (train.wheels, train.wheels_tex) = load_from_memory(wheels_skf);
+
+    let rooms_skf = include_bytes!("../assets/trainrooms.skf");
+    (train.room_arm, train.room_arm_tex) = load_from_memory(rooms_skf);
+
+    let train_snd = load_sound_from_bytes(include_bytes!("../assets/audio/train.ogg"));
+    train.noise = Some(train_snd.await.unwrap());
+    play_snd(train.noise.as_ref().unwrap(), true, 0.1);
+
+    let room_tex = Texture2D::from_file_with_format(include_bytes!("../assets/train.png"), None);
+    train.room_tex = Some(room_tex);
 }
 
 pub fn generate_train(game: &mut Game) {

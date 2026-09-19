@@ -52,6 +52,8 @@ pub struct Player {
     pub jump: f32,
 
     pub shot: bool,
+    pub ammo: u32,
+    pub reload: bool,
 }
 
 impl Player {
@@ -61,14 +63,19 @@ impl Player {
         }
         self.hurt = true;
         self.hurt_frame = 0;
+        self.anims.set(Anim::new(HURT, 0, false));
+
+        // knockback
         if self.pos.y >= GROUND {
             self.pos.y = GROUND - 1.;
         }
         self.vel.y = -5.;
-        self.anims.set(Anim::new(HURT, 0, false));
         let from_left = enemy_pos.x < self.pos.x;
         self.vel.x = if from_left { 5. } else { -5. };
+
+        // make player face the enemy
         self.facing_right = !from_left;
+
         self.life -= if damage > self.life {
             self.life
         } else {
@@ -83,6 +90,7 @@ impl Player {
         self.accel = 0.3;
         self.max_speed = 6.;
         self.jump = 12.;
+        self.ammo = 6;
 
         // prevent cocking sound from playing on init
         self.shot_frame = 999;
@@ -107,13 +115,21 @@ impl Player {
     }
 
     pub fn shoot(&mut self) {
-        if self.shot_frame < 30 || !self.has_control() {
+        if self.shot_frame < 30 || !self.has_control() || self.reload {
+            return;
+        }
+        if self.ammo == 0 {
+            self.shot_frame = 0;
+            self.reload = true;
             return;
         }
         self.anims.remove(SHOOT);
         self.anims.new(Anim::new(SHOOT, 0, false));
         self.shot = true;
         self.shot_frame = 0;
+        if self.ammo > 0 {
+            self.ammo -= 1;
+        }
         play_snd(&self.shot_snd.as_ref().unwrap(), false, 0.1);
     }
 }
@@ -154,6 +170,11 @@ pub fn player_controller(camera: &Vec2, player: &mut Player) {
             player.facing_right = false;
         } else {
             go_to_zero(&mut player.vel.x, 1.);
+        }
+
+        if is_key_pressed(KeyCode::R) {
+            player.reload = true;
+            player.shot_frame = 0;
         }
     } else if player.hurt_frame > 30 {
         player.hurt = false;
