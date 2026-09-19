@@ -413,14 +413,17 @@ dependencies = [
 
 [[package]]
 name = "rusty_skelform"
-version = "0.7.0"
+version = "0.8.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "edcee0e23d16610375f5d55cdec102a82ca63846786a638df59d6f14c3dd2297"
 dependencies = [
  "serde",
+ "zip",
 ]
 
 [[package]]
 name = "rusty_skelform_macroquad"
-version = "0.7.1"
+version = "0.8.1"
 dependencies = [
  "macroquad",
  "quad-gl",

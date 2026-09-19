@@ -279,6 +279,16 @@ fn create_mesh(
     mesh
 }
 
+#[cfg(not(feature = "web"))]
+pub fn time_frame(
+    time: std::time::Instant,
+    animation: &Animation,
+    reverse: bool,
+    is_loop: bool,
+) -> u32 {
+    rusty_skelform::time_frame(time, animation, reverse, is_loop)
+}
+
 pub fn format_frame(frame: u32, animation: &Animation, reverse: bool, is_loop: bool) -> u32 {
     rusty_skelform::format_frame(frame, animation, reverse, is_loop)
 }

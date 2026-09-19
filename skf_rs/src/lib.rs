@@ -517,6 +517,7 @@ pub fn reset_inheritance(constructed_bones: &mut Vec<Bone>, bones: &Vec<Bone>) {
         constructed_bones[b].pos = bones[b].pos;
         constructed_bones[b].rot = bones[b].rot;
         constructed_bones[b].scale = bones[b].scale;
+        constructed_bones[b].hidden = bones[b].hidden;
     }
 }
 
