@@ -23,7 +23,7 @@ mod player;
 mod ranger;
 mod train;
 
-const GROUND: f32 = 600.;
+const GROUND: f32 = 605.;
 const FADE_END: f32 = 20.;
 
 #[derive(Default, PartialEq, Clone)]
@@ -133,6 +133,7 @@ pub struct Game {
     bullets: Vec<Bullet>,
     crosshair: Armature,
     crosshair_tex: Vec<Texture2D>,
+    platforms: Vec<Rect>,
 
     rooms_traversed: u32,
     enemies_killed: u32,
@@ -154,6 +155,7 @@ async fn main() {
     game.player.init_async().await;
     rand::srand(game.frame as u64);
     game.state.current = GameStates::MainMenu;
+    game.state.next = GameStates::Game;
     game.font = load_ttf_font_from_bytes(include_bytes!("../assets/nandaka_western.ttf")).unwrap();
 
     let black = include_bytes!("../assets/black.png");
@@ -351,7 +353,7 @@ pub fn gaming(game: &mut Game) {
 
     render_background(&mut game.background, &game.player.vel);
 
-    train::render_train_rooms(&mut game.train, &game.camera, Vec2::new(200., 340.));
+    train::render_train_rooms(&mut game.train, &game.camera, Vec2::new(200., 620.));
 
     // load more rooms as player traverses train
     train::generate_train(game);
@@ -507,11 +509,12 @@ pub fn restart_game(game: &mut Game) {
     game.gold = vec![];
     game.player.init();
 
-    let base_armature = Armature {
+    let mut base_armature = Armature {
         bones: game.train.room_arm.bones.clone(),
         visuals: game.train.room_arm.visuals.clone(),
         ..Default::default()
     };
+    base_armature.bones[0].hidden = false;
     game.train.rooms = vec![train::TrainRoom {
         armature: base_armature.clone(),
         index: 0,
@@ -664,19 +667,6 @@ pub fn gold_controller(
     }
 }
 
-pub fn generate_cleanup(inc: i32, idxs: &Vec<i32>, game: &mut Game) {
-    // remove excess rooms from opposite side
-    let last = *idxs.last().unwrap();
-    let target = if inc == 1 { last } else { idxs[0] };
-    let allowed = vec![target - 2, target - 1, target, target + 1, target + 2];
-    let rooms = &mut game.train.rooms;
-    rooms.retain(|room| allowed.contains(&room.index));
-
-    // remove idle enemeies that aren't in existing rooms
-    game.enemies
-        .retain(|enemy| enemy.noticed_frames >= 0 || allowed.contains(&enemy.room_index));
-}
-
 pub fn camera(game: &mut Game) {
     let window = Vec2::new(screen_width().next_down(), screen_height().next_down());
     game.camera.x = game.player.pos.x;
@@ -771,7 +761,6 @@ pub fn shoot(game: &mut Game) {
             closest_idx = idx;
         }
     }
-
     if closest_idx != usize::MAX {
         let enemy = &mut game.enemies[closest_idx];
         enemy.hurt = true;
