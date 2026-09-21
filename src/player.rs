@@ -283,11 +283,18 @@ pub fn player_controller(camera: &Vec2, player: &mut Player) {
     }
 
     let pos = Vec2::new(player.pos.x - camera.x, player.pos.y - camera.y);
-    player.rect = Rect::new(pos.x - 25., pos.y - 100., 75., 100.);
+    player.rect = Rect::new(pos.x - 25., pos.y - 125., 75., 125.);
 
     if player.debugging {
         let green = Color::new(0., 1., 0., 1.);
-        draw_rectangle_lines(pos.x - 25., pos.y - 100., 75., 100., 5., green);
+        draw_rectangle_lines(
+            player.rect.x,
+            player.rect.y,
+            player.rect.w,
+            player.rect.h,
+            5.,
+            green,
+        );
     }
 
     player.anim_time += 1;
