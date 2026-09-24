@@ -20,7 +20,7 @@ pub fn load_enemies(enemies: &mut Vec<Enemy>, texes: &mut HashMap<String, Vec<Te
     bandit.jump = 8.;
     bandit.speed_offset = 2.;
     bandit.jump_offset = 5.;
-    bandit.hitbox = Rect::new(-25., -135., 50., 135.);
+    bandit.rect= Rect::new(-25., -135., 50., 135.);
     bandit.health = 2;
     texes.insert("bandit".to_string(), textures);
 
@@ -35,7 +35,7 @@ pub fn load_enemies(enemies: &mut Vec<Enemy>, texes: &mut HashMap<String, Vec<Te
     ranger.jump = 8.;
     ranger.speed_offset = 2.;
     ranger.jump_offset = 5.;
-    ranger.hitbox = Rect::new(-25., -135., 50., 135.);
+    ranger.rect = Rect::new(-25., -135., 50., 135.);
     ranger.health = 2;
     texes.insert("ranger".to_string(), textures);
 }

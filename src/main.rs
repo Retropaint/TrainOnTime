@@ -23,7 +23,6 @@ mod player;
 mod ranger;
 mod train;
 
-const GROUND: f32 = 605.;
 const FADE_END: f32 = 20.;
 
 #[derive(Default, PartialEq, Clone)]
@@ -166,6 +165,9 @@ async fn main() {
 
     let crosshair_skf = include_bytes!("../assets/crosshair.skf");
     (game.crosshair, game.crosshair_tex) = load_from_memory(crosshair_skf);
+
+    game.platforms
+        .push(Rect::new(-99999., 615., 9999999999., 10.));
 
     load_background(&mut game.background);
 
@@ -365,6 +367,7 @@ pub fn gaming(game: &mut Game) {
         &mut game.enemies,
         &mut game.bullets,
         &game.enemy_textures,
+        &game.platforms,
         &game.cheats,
     );
 
@@ -407,6 +410,7 @@ pub fn gaming(game: &mut Game) {
         &mut game.player,
         &game.camera,
         &mut game.gold_amount,
+        &game.platforms,
         &game.font,
     );
 
@@ -415,7 +419,7 @@ pub fn gaming(game: &mut Game) {
     }
 
     // player controller
-    player::player_controller(&game.camera, &mut game.player);
+    player::player_controller(&game.camera, &mut game.player, &game.platforms);
 
     // make camera follow player
     camera(game);
@@ -614,6 +618,7 @@ pub fn gold_controller(
     player: &Player,
     camera: &Vec2,
     amount: &mut u32,
+    platforms: &Vec<Rect>,
     font: &Font,
 ) {
     golds.retain(|gold| gold.pickup_frame < 120 && (gold.pos.x - player.pos.x).abs() < 2000.);
@@ -634,7 +639,7 @@ pub fn gold_controller(
             draw_texture_ex(&data.0, pos.x, pos.y, Color::new(1., 1., 1., 1.), params);
 
             // check if player is touching it
-            let rect = Rect::new(pos.x, pos.y, 40., 40.);
+            let rect = Rect::new(gold.pos.x, gold.pos.y, 40., 40.);
             if rect.intersect(player.rect) != None {
                 *amount += value;
                 play_snd(&data.1, false, 0.1);
@@ -643,15 +648,15 @@ pub fn gold_controller(
 
             // gravity
             let ground_offset = 40.;
-            if gold.pos.y < GROUND - ground_offset {
-                gold.vel.y += 0.7;
-            } else {
+            if let Some(y) = is_on_floor(rect, platforms, &gold.vel) {
                 gold.vel = Vec2::new(0., 0.);
-                gold.pos.y = GROUND - ground_offset
+                gold.pos.y = y - ground_offset;
+            } else {
+                gold.vel.y += 0.7;
             }
 
             gold.pos.x += gold.vel.x;
-            gold.pos.y += gold.vel.y.min((GROUND - ground_offset) - gold.pos.y);
+            gold.pos.y += gold.vel.y;
         } else {
             let opacity = (gold.pickup_frame as f32 / 120.).min(1.);
             let params = TextParams {
@@ -705,8 +710,8 @@ pub async fn custom_style() {
 
 pub fn debugging(game: &Game) {
     for enemy in &game.enemies {
-        let mut hitbox = enemy.hitbox;
-        hitbox.move_to(hitbox.point() + enemy.pos - game.camera);
+        let mut hitbox = enemy.rect;
+        hitbox.move_to(hitbox.point() - game.camera);
         let red = Color::new(1., 0., 0., 1.);
         draw_rectangle_lines(hitbox.x, hitbox.y, hitbox.w, hitbox.h, 5., red);
     }
@@ -741,8 +746,8 @@ pub fn shoot(game: &mut Game) {
         }
 
         // add this enemy to the list if it was hit
-        let mut hitbox = enemy.hitbox;
-        hitbox.move_to(hitbox.point() + enemy.pos - game.camera);
+        let mut hitbox = enemy.rect;
+        hitbox.move_to(hitbox.point() - game.camera);
         if line_rect_inter(start, end, hitbox) {
             enemy_idxs.push(e);
         }
@@ -773,9 +778,7 @@ pub fn shoot(game: &mut Game) {
 
             // knock enemy backward
             enemy.vel.y = -4.;
-            if enemy.pos.y >= GROUND {
-                enemy.pos.y = GROUND - 1.;
-            }
+            enemy.pos.y -= 2.;
             let is_right = enemy.pos.x > game.player.pos.x;
             enemy.vel.x = if is_right { 3. } else { -3. };
         }
@@ -838,4 +841,21 @@ pub fn go_to_zero(value: &mut f32, speed: f32) {
     } else if *value < 0. {
         *value -= value.max(-speed);
     }
+}
+
+// returns exact Y value that the rect should be to stay on the floor
+pub fn is_on_floor(rect: Rect, platforms: &Vec<Rect>, vel: &Vec2) -> Option<f32> {
+    for p in 0..platforms.len() {
+        let platform = platforms[p];
+
+        // rect must be higher than platform to be eligible (with some leeway)
+        let high_enough = rect.y + rect.h / 2. < platform.y;
+
+        if rect.intersect(platforms[p]) != None && high_enough {
+            if p == 0 || vel.y >= 0. {
+                return Some(platform.y);
+            }
+        }
+    }
+    None
 }

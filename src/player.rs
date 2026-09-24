@@ -66,9 +66,7 @@ impl Player {
         self.anims.set(Anim::new(HURT, 0, false));
 
         // knockback
-        if self.pos.y >= GROUND {
-            self.pos.y = GROUND - 1.;
-        }
+        self.pos.y -= -1.;
         self.vel.y = -5.;
         let from_left = enemy_pos.x < self.pos.x;
         self.vel.x = if from_left { 5. } else { -5. };
@@ -86,7 +84,7 @@ impl Player {
     pub fn init(&mut self) {
         self.anim_time = 0;
         self.anims.set(Anim::new(IDLE, 0, true));
-        self.pos = Vec2::new(0., GROUND);
+        self.pos = Vec2::new(0., -600.);
         self.accel = 0.3;
         self.max_speed = 6.;
         self.jump = 12.;
@@ -134,8 +132,17 @@ impl Player {
     }
 }
 
-pub fn player_controller(camera: &Vec2, player: &mut Player) {
+pub fn player_controller(camera: &Vec2, player: &mut Player, platforms: &Vec<Rect>) {
     let scale = 0.25;
+
+    let ground_y = if let Some(y) = is_on_floor(player.rect, platforms, &player.vel)
+        && player.vel.y >= -1.
+    {
+        y
+    } else {
+        -1.
+    };
+    let mut is_grounded = ground_y != -1.;
 
     if mouse_delta_position().length() > 0. {
         player.aimer = Vec2::new(mouse_position().0, mouse_position().1);
@@ -149,8 +156,8 @@ pub fn player_controller(camera: &Vec2, player: &mut Player) {
         }
     }
 
-    if is_key_pressed(KeyCode::Space) && player.pos.y >= GROUND {
-        player.pos.y = GROUND - 0.1;
+    if is_key_pressed(KeyCode::Space) && is_grounded {
+        is_grounded = false;
         player.vel.y = -player.jump;
         player.anims.clear();
     }
@@ -180,7 +187,7 @@ pub fn player_controller(camera: &Vec2, player: &mut Player) {
         player.hurt = false;
     }
 
-    if player.pos.y < GROUND {
+    if !is_grounded {
         player.started_landing = false;
         if player.vel.y < 10. {
             player.vel.y += 0.4;
@@ -195,6 +202,7 @@ pub fn player_controller(camera: &Vec2, player: &mut Player) {
         }
     } else {
         player.vel.y = 0.;
+        player.pos.y = ground_y;
 
         if player.has_control() {
             if is_key_pressed(KeyCode::D) || is_key_pressed(KeyCode::A) {
@@ -282,14 +290,13 @@ pub fn player_controller(camera: &Vec2, player: &mut Player) {
         draw(bones, &player.armature.visuals, &player.textures, style);
     }
 
-    let pos = Vec2::new(player.pos.x - camera.x, player.pos.y - camera.y);
-    player.rect = Rect::new(pos.x - 25., pos.y - 125., 75., 125.);
+    player.rect = Rect::new(player.pos.x - 25., player.pos.y - 125., 75., 125.);
 
     if player.debugging {
         let green = Color::new(0., 1., 0., 1.);
         draw_rectangle_lines(
-            player.rect.x,
-            player.rect.y,
+            player.rect.x - camera.x,
+            player.rect.y - camera.y,
             player.rect.w,
             player.rect.h,
             5.,

@@ -46,18 +46,17 @@ pub async fn load_train(train: &mut Train) {
 pub fn generate_train(game: &mut Game) {
     macro_rules! generate {
         ($idx:expr, $idxs:expr) => {
-            let rooms = &mut game.train.rooms;
-            let index = generate_room(
+            generate_room(
                 $idx,
                 $idxs,
-                rooms,
+                &mut game.train.rooms,
                 &game.train.room_arm,
                 &mut game.gold,
+                &mut game.platforms,
                 &mut game.enemies,
                 &mut game.enemy_data,
             );
             generate_cleanup($idx, $idxs, game);
-            generate_enemies(&mut game.enemies, &game.enemy_data, index);
         };
     }
 
@@ -75,14 +74,12 @@ pub fn generate_train(game: &mut Game) {
 
         // room hitbox
         let padding = 100.;
-        let pos = Vec2::new(
-            ROOM_WIDTH * idx as f32 - game.camera.x - 410. + padding / 2.,
-            25.,
-        );
+        let pos = Vec2::new(ROOM_WIDTH * idx as f32 - 410. + padding / 2., 25.);
         let room_rect = Rect::new(pos.x, pos.y, ROOM_WIDTH - padding, 500.);
         if game.cheats.debug.active {
             let color = Color::new(0.5, 0., 1., 1.);
-            draw_rectangle_lines(pos.x, pos.y, room_rect.w, room_rect.h, 10., color);
+            let pos_x = pos.x - game.camera.x;
+            draw_rectangle_lines(pos_x, pos.y, room_rect.w, room_rect.h, 10., color);
         }
 
         // mark player in this room and generate rooms.
@@ -112,6 +109,7 @@ pub fn generate_room(
     rooms: &mut Vec<train::TrainRoom>,
     room_arm: &Armature,
     gold: &mut Vec<Gold>,
+    platforms: &mut Vec<Rect>,
     enemies: &mut Vec<Enemy>,
     enemy_data: &mut Vec<Enemy>,
 ) -> i32 {
@@ -142,7 +140,7 @@ pub fn generate_room(
 
     // enable elements from this room
     for b in room_idx..new_room.armature.bones.len() {
-        let bone = &mut new_room.armature.bones[b];
+        let bone = &new_room.armature.bones[b];
 
         // entering room; stop generation
         if bone.parent_id == -1 {
@@ -156,18 +154,32 @@ pub fn generate_room(
 
         let room_pos = ROOM_WIDTH * index as f32;
 
-        // gold spawner
-        if bone.name == "G" && rand::gen_range(0., 1.) > 0.5 {
+        if bone.name == "Gold" && rand::gen_range(0., 1.) > 0.5 {
+            // gold spawner
             gold.push(Gold {
                 pos: Vec2::new(bone.pos.x + room_pos - 20., 560.),
                 tex: "coins".to_string(),
                 ..Default::default()
             });
-        } else if bone.name == "E" && rand::gen_range(0., 1.) > 0.5 {
+        } else if bone.name == "Enemy" && rand::gen_range(0., 1.) > 0.5 {
+            // enemy spawner
             let chosen = (rand::gen_range(0., 1.) * 1. as f32).round() as usize;
             enemies.push(enemy_data[chosen].clone().init());
-            enemies.last_mut().unwrap().pos = Vec2::new(bone.pos.x + room_pos, GROUND);
+            enemies.last_mut().unwrap().pos = Vec2::new(bone.pos.x + room_pos, platforms[0].y);
             enemies.last_mut().unwrap().room_index = index;
+        } else if bone.name == "Platform" {
+            // get right-side bone of this platform
+            let end = new_room.armature.bones[b + 1].pos;
+
+            // platform spawner
+            let platform = Rect::new(
+                bone.pos.x + room_pos,
+                bone.pos.y + 700.,
+                end.x - bone.pos.x,
+                10.,
+            );
+
+            platforms.push(platform);
         }
     }
 
@@ -209,30 +221,6 @@ pub fn render_train_rooms(train: &mut Train, camera: &Vec2, pos: Vec2) {
     train.frame += 1;
 }
 
-pub fn generate_gold(gold: &mut Vec<Gold>, index: i32) {
-    return;
-    let amount = (rand::gen_range(0., 1.) * 3. as f32).round() as i32;
-    let mut spots = vec![40., -60., 160., -160.];
-
-    for _ in 0..amount {
-        let spot = (rand::gen_range(0., 1.) * (spots.len() - 1) as f32).round() as usize;
-
-        // don't spawn if another gold item is already in this pos
-        let pos = Vec2::new(spots[spot] + index as f32 * ROOM_WIDTH, 560.);
-        let golds_pos = gold.iter().map(|gold| gold.pos).collect::<Vec<Vec2>>();
-        if golds_pos.contains(&pos) {
-            continue;
-        }
-
-        gold.push(Gold {
-            pos,
-            tex: "coins".to_string(),
-            ..Default::default()
-        });
-        spots.remove(spot);
-    }
-}
-
 pub fn render_train_wheels(train: &mut Train, camera: &Vec2, pos: Vec2) {
     for i in 0..2 {
         let options = &ConstructOptions {
@@ -245,22 +233,6 @@ pub fn render_train_wheels(train: &mut Train, camera: &Vec2, pos: Vec2) {
         let bones = &mut train.wheels.constructed_bones;
         let styles = &vec![&train.wheels.styles[0]];
         draw(bones, &train.wheels.visuals, &train.wheels_tex, styles);
-    }
-}
-
-pub fn generate_enemies(enemies: &mut Vec<Enemy>, enemy_data: &Vec<Enemy>, room_index: i32) {
-    return;
-    let amount = (rand::gen_range(0., 1.) * 3. as f32).round() as i32;
-    let mut spots = vec![40., -60., 160., -160.];
-
-    for _ in 0..amount {
-        let spot = (rand::gen_range(0., 1.) * (spots.len() - 1) as f32).round() as usize;
-        let chosen = (rand::gen_range(0., 1.) * 1. as f32).round() as usize;
-        enemies.push(enemy_data[chosen].clone().init());
-        enemies.last_mut().unwrap().pos =
-            Vec2::new(room_index as f32 * ROOM_WIDTH + spots[spot], GROUND);
-        enemies.last_mut().unwrap().room_index = room_index;
-        spots.remove(spot);
     }
 }
 

@@ -17,7 +17,7 @@ const DEAD: &str = "Dead";
 const IDLE1: &str = "Idle1";
 const NOTICED: &str = "Noticed";
 
-pub fn run(enemy: &mut Enemy, player: &mut Player, cheats: &Cheats, camera: &Vec2) {
+pub fn run(enemy: &mut Enemy, player: &mut Player, cheats: &Cheats, platforms: &Vec<Rect>) {
     // pick a random direction if player is dead
     if player.life <= 0 && enemy.player_dead_dir == 0 {
         enemy.player_dead_dir = if rand::gen_range(0., 1.) > 0.5 { -1 } else { 1 };
@@ -33,14 +33,14 @@ pub fn run(enemy: &mut Enemy, player: &mut Player, cheats: &Cheats, camera: &Vec
 
     animation_controller(&mut enemy.armature, &mut enemy.anims.anims);
 
-    enemy.gravity();
+    enemy.gravity(platforms);
 
     // dead
     if enemy.health <= 0 {
         enemy.anims.set(Anim::new(DEAD, 0, false));
 
         enemy.vel.x = 0.;
-        enemy.pos.y += enemy.vel.y;
+        //enemy.pos.y += enemy.vel.y;
         return;
     }
 
@@ -62,7 +62,7 @@ pub fn run(enemy: &mut Enemy, player: &mut Player, cheats: &Cheats, camera: &Vec
             }
 
             // create attack rect, and hurt player if touching
-            let pos = Vec2::new(enemy.pos.x - camera.x, enemy.pos.y - camera.y);
+            let pos = Vec2::new(enemy.pos.x, enemy.pos.y);
             let left = if enemy.facing_right { 0. } else { 100. };
             let attack_rect = Rect::new(pos.x - left, pos.y - 100., 100., 100.);
             if attack_rect.intersect(player.rect) != None && enemy.attack_frame > 20 {
@@ -95,6 +95,8 @@ pub fn run(enemy: &mut Enemy, player: &mut Player, cheats: &Cheats, camera: &Vec
     enemy.notice_player(player, target, NOTICED);
 
     enemy.pos += enemy.vel;
+
+    enemy.rect = Rect::new(enemy.pos.x - 25., enemy.pos.y - 135., 50., 135.);
 
     if enemy.noticed_frames >= 0 {
         enemy.noticed_frames += 1;

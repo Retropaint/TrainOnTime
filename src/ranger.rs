@@ -17,7 +17,12 @@ const DEAD: &str = "Dead";
 const IDLE1: &str = "Idle1";
 const NOTICED: &str = "Noticed";
 
-pub fn run(enemy: &mut Enemy, player: &mut Player, bullets: &mut Vec<Bullet>) {
+pub fn run(
+    enemy: &mut Enemy,
+    player: &mut Player,
+    bullets: &mut Vec<Bullet>,
+    platforms: &Vec<Rect>,
+) {
     // pick a random direction if player is dead
     if player.life <= 0 && enemy.player_dead_dir == 0 {
         enemy.player_dead_dir = if rand::gen_range(0., 1.) > 0.5 { -1 } else { 1 };
@@ -33,7 +38,7 @@ pub fn run(enemy: &mut Enemy, player: &mut Player, bullets: &mut Vec<Bullet>) {
 
     animation_controller(&mut enemy.armature, &mut enemy.anims.anims);
 
-    enemy.gravity();
+    enemy.gravity(platforms);
 
     // dead
     if enemy.health <= 0 {
@@ -86,6 +91,8 @@ pub fn run(enemy: &mut Enemy, player: &mut Player, bullets: &mut Vec<Bullet>) {
     enemy.notice_player(player, target, NOTICED);
 
     enemy.pos += enemy.vel;
+
+    enemy.rect = Rect::new(enemy.pos.x - 25., enemy.pos.y - 135., 50., 135.);
 
     if enemy.noticed_frames >= 0 {
         enemy.noticed_frames += 1;

@@ -65,7 +65,7 @@ pub struct Enemy {
     // collision rect.
     // (x, y) - left-top offset
     // (w, h) - rect size
-    pub hitbox: Rect,
+    pub rect: Rect,
 }
 
 impl Enemy {
@@ -103,15 +103,26 @@ impl Enemy {
         head.scale.y = if looker_pos.x < 0. { -1. } else { 1. };
     }
 
-    pub fn gravity(self: &mut Self) {
-        if self.pos.y < GROUND {
-            // airborne
+    pub fn grounded_check(self: &Self, platforms: &Vec<Rect>) -> (f32, bool) {
+        let ground_y = if let Some(y) = is_on_floor(self.rect, platforms, &self.vel)
+            && self.vel.y >= 0.
+        {
+            y
+        } else {
+            -1.
+        };
+        (ground_y, ground_y != -1.)
+    }
+
+    pub fn gravity(self: &mut Self, platforms: &Vec<Rect>) {
+        let (y, is_grounded) = self.grounded_check(platforms);
+        if !is_grounded {
             if self.vel.y < 10. {
                 self.vel.y += 0.4;
             }
         } else {
-            // grounded
             self.vel.y = 0.;
+            self.pos.y = y;
         }
     }
 
@@ -185,6 +196,7 @@ pub fn enemy_controller(
     enemies: &mut Vec<Enemy>,
     bullets: &mut Vec<Bullet>,
     textures: &HashMap<String, Vec<Texture2D>>,
+    platforms: &Vec<Rect>,
     cheats: &Cheats,
 ) {
     // remove dead enemies that are off-screen
@@ -198,9 +210,9 @@ pub fn enemy_controller(
 
         // process enemy depending on its type
         if enemy.name == "bandit" {
-            bandit::run(enemy, player, cheats, camera);
+            bandit::run(enemy, player, cheats, platforms);
         } else {
-            ranger::run(enemy, player, bullets);
+            ranger::run(enemy, player, bullets, platforms);
         }
 
         // general enemy stuff
@@ -249,7 +261,7 @@ pub fn bullet_controller(
         draw_texture_ex(&bullet_tex, pos.x, pos.y, WHITE, default);
 
         // collision detection
-        let rect = Rect::new(pos.x, pos.y, 10., 10.);
+        let rect = Rect::new(bullet.pos.x, bullet.pos.y, 10., 10.);
         if rect.intersect(player.rect) != None && player.has_control() {
             player.hurt(bullet.pos, 1);
             bullet.pos.x = 99999999.;
