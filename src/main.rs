@@ -165,6 +165,7 @@ async fn main() {
     game.state.current = GameStates::MainMenu;
     game.state.next = GameStates::MainMenu;
     game.font = load_ttf_font_from_bytes(include_bytes!("../assets/nandaka_western.ttf")).unwrap();
+    game.last_gold_frame = 99;
 
     let black = include_bytes!("../assets/black.png");
     game.state.black = Some(Texture2D::from_file_with_format(black, None));
@@ -316,9 +317,9 @@ pub fn window_size() {
     set_window_size(1280, 600);
 }
 
-pub fn text_button(str: &str, x: f32, y: f32, font: &Font, ui: &mut Ui) -> bool {
+pub fn text_button(str: &str, x: f32, y: f32, color: Color, font: &Font, ui: &mut Ui) -> bool {
     let button = ui.button(Vec2::new(x, y), str);
-    text(str, x, y + 60., 60, YELLOW, BLACK, &font);
+    text(str, x, y + 60., 60, color, BLACK, &font);
     button
 }
 
@@ -355,7 +356,8 @@ pub fn main_menu(game: &mut Game) {
         let pressed_enter = is_key_pressed(KeyCode::Enter);
         ui.style_builder().text_color(BLACK);
         let pos = Vec2::new(window.x / 2. + 50., 200.);
-        let button = text_button("Hop in!", pos.x, pos.y, &game.font, ui);
+        let color = Color::new(1., 0.9, 0., 1.);
+        let button = text_button("Hop in!", pos.x, pos.y, color, &game.font, ui);
         if (button || pressed_enter) && game.state.next != GameStates::Game {
             game.state.change(GameStates::Game);
         }
