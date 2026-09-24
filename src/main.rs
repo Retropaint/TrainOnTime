@@ -6,7 +6,7 @@ use macroquad::{
     audio::{PlaySoundParams, Sound, load_sound, load_sound_from_bytes, play_sound},
     prelude::*,
     rand,
-    ui::{Skin, root_ui, widgets},
+    ui::{Skin, Ui, root_ui, widgets},
     window,
 };
 use miniquad::window::{set_mouse_cursor, set_window_size};
@@ -163,7 +163,7 @@ async fn main() {
     game.player.init_async().await;
     rand::srand(game.frame as u64);
     game.state.current = GameStates::MainMenu;
-    game.state.next = GameStates::Game;
+    game.state.next = GameStates::MainMenu;
     game.font = load_ttf_font_from_bytes(include_bytes!("../assets/nandaka_western.ttf")).unwrap();
 
     let black = include_bytes!("../assets/black.png");
@@ -316,6 +316,12 @@ pub fn window_size() {
     set_window_size(1280, 600);
 }
 
+pub fn text_button(str: &str, x: f32, y: f32, font: &Font, ui: &mut Ui) -> bool {
+    let button = ui.button(Vec2::new(x, y), str);
+    text(str, x, y + 60., 60, YELLOW, BLACK, &font);
+    button
+}
+
 pub fn main_menu(game: &mut Game) {
     let window = Vec2::new(screen_width().next_down(), screen_height().next_down());
 
@@ -347,7 +353,9 @@ pub fn main_menu(game: &mut Game) {
 
     root_ui().group(123, window, |ui| {
         let pressed_enter = is_key_pressed(KeyCode::Enter);
-        let button = ui.button(Vec2::new(window.x / 2. + 50., 200.), "Hop in!");
+        ui.style_builder().text_color(BLACK);
+        let pos = Vec2::new(window.x / 2. + 50., 200.);
+        let button = text_button("Hop in!", pos.x, pos.y, &game.font, ui);
         if (button || pressed_enter) && game.state.next != GameStates::Game {
             game.state.change(GameStates::Game);
         }
@@ -732,18 +740,21 @@ pub fn camera(game: &mut Game) {
 pub async fn custom_style() {
     let default_skin = root_ui().default_skin();
     let nandaka_bytes = include_bytes!("../assets/nandaka_western.ttf");
+
+    // UI text is never displayed; it's instead used as hitbox detection for buttons
     let font = root_ui()
         .style_builder()
         .with_font(&load_ttf_font_from_bytes(nandaka_bytes).unwrap())
         .unwrap()
-        .text_color(Color::from_rgba(180, 180, 120, 255))
+        .text_color(Color::from_rgba(0, 0, 0, 0))
         .color(Color::from_rgba(0, 0, 0, 0))
         .color_hovered(Color::from_rgba(0, 0, 0, 0))
-        .text_color_hovered(Color::from_rgba(180, 180, 120, 255))
-        .text_color_clicked(Color::from_rgba(200, 200, 120, 255))
+        .text_color_hovered(Color::from_rgba(180, 180, 120, 0))
+        .text_color_clicked(Color::from_rgba(200, 200, 120, 0))
         .color_clicked(Color::from_rgba(0, 0, 0, 0))
         .font_size(60)
         .build();
+
     let skin = Skin {
         label_style: font.clone(),
         button_style: font,
