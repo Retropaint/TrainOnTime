@@ -250,4 +250,9 @@ pub fn generate_cleanup(inc: i32, idxs: &Vec<i32>, game: &mut Game) {
     // remove idle enemeies that aren't in existing rooms
     game.enemies
         .retain(|enemy| enemy.noticed_frames >= 0 || allowed.contains(&enemy.room_index));
+
+    // remove platforms
+    game.platforms.retain(|platform| {
+        allowed.contains(&platform.room_index) || platform.room_index == i32::MAX
+    })
 }
