@@ -500,7 +500,7 @@ pub fn game_over(game: &mut Game) {
 
     if game.player.hurt_frame > after_fade as u32 {
         let frame = game.player.hurt_frame - after_fade as u32;
-        let params = text_params(game, 30, Color::new(1., 1., 1., frame as f32 / 60.));
+        let params = text_params(&game.font, 30, Color::new(1., 1., 1., frame as f32 / 60.));
         let center = get_text_center("Press R to restart!", Some(&game.font), 30, 1., 0.);
         let pos = Vec2::new(window.x / 2. - center.x, window.y / 2. - center.y);
         draw_text_ex("Press R to restart!", pos.x, pos.y, params);
@@ -560,37 +560,53 @@ pub fn render_background(bg: &mut Background, player_vel: &Vec2) {
     }
 }
 
+pub fn text(str: &str, x: f32, y: f32, size: u16, color: Color, outline_color: Color, font: &Font) {
+    let scale = 2. * (size as f32 / 30.);
+
+    // draw outline
+    // (down, up, left, right)
+    let params = text_params(font, size, outline_color);
+    draw_text_ex(&str, x, y + scale, params);
+    let params = text_params(font, size, outline_color);
+    draw_text_ex(&str, x, y - scale, params);
+    let params = text_params(font, size, outline_color);
+    draw_text_ex(&str, x - scale, y, params);
+    let params = text_params(font, size, outline_color);
+    draw_text_ex(str, x + scale, y, params);
+
+    let params = text_params(font, size, color);
+    draw_text_ex(str, x, y, params);
+}
+
 pub fn game_ui(game: &Game) {
     let mut row = 70.;
 
-    // GOLD
-    let params = text_params(game, 30, Color::new(1., 0.9, 0., 1.));
     let gold = format!("Gold: {}", format_num(game.gold_amount_ui));
-    draw_text_ex(gold, 10., row, params);
+    let gold_col = Color::new(1., 0.9, 0., 1.);
+    text(&gold, 10., row, 30, gold_col, BLACK, &game.font);
 
     row += 30.;
 
     // GOAL
-    let params = text_params(game, 30, Color::new(1., 0.9, 0., 1.));
     let gold = format!("Goal: {}", format_num(1000000));
-    draw_text_ex(gold, 10., row, params);
+    text(&gold, 10., row, 30, gold_col, BLACK, &game.font);
 
     row += 50.;
 
     // TIME
-    let params = text_params(game, 30, Color::new(1., 1., 1., 1.));
     let limit = 1200.;
     let heist_time = limit - (get_time() - game.heist_start_time);
     let minutes = (heist_time / 60.).floor();
     let seconds = (heist_time % 60.).floor();
     let time = format!("time: {:02}:{:02}", minutes, seconds,);
-    draw_text_ex(time, 10., row, params);
+    text(&time, 10., row, 30, WHITE, BLACK, &game.font);
 
     row += 30.;
 
     // LIFE
-    let params = text_params(game, 30, Color::from_rgba(200, 30, 30, 255));
-    draw_text_ex(format!("Life: {}", game.player.life), 10., row, params);
+    let col = Color::from_rgba(200, 30, 30, 255);
+    let life = format!("Life: {}", game.player.life);
+    text(&life, 10., row, 30, col, BLACK, &game.font);
 }
 
 // https://stackoverflow.com/a/67834588
@@ -610,9 +626,9 @@ pub fn format_num(num: u32) -> String {
     split.join(",").to_string()
 }
 
-pub fn text_params(game: &Game, font_size: u16, color: Color) -> TextParams {
+pub fn text_params(font: &Font, font_size: u16, color: Color) -> TextParams {
     TextParams {
-        font: Some(&game.font),
+        font: Some(&font),
         font_size,
         color,
         ..Default::default()
@@ -666,14 +682,11 @@ pub fn gold_controller(
             gold.pos.y += gold.vel.y;
         } else {
             let opacity = (gold.pickup_frame as f32 / 120.).min(1.);
-            let params = TextParams {
-                font: Some(font),
-                font_size: 30,
-                color: Color::new(1., 0.9, 0., 1. - opacity),
-                ..Default::default()
-            };
             gold.pos.y -= 1.;
-            draw_text_ex(format!("+{}", value), pos.x, pos.y, params);
+            let str = format!("+{}", value);
+            let col = Color::new(1., 0.9, 0., 1. - opacity);
+            let out_col = Color::new(0., 0., 0., 1. - opacity);
+            text(&str, pos.x, pos.y, 30, col, out_col, &font);
             gold.pickup_frame += 1;
         }
     }
