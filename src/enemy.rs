@@ -103,7 +103,7 @@ impl Enemy {
         head.scale.y = if looker_pos.x < 0. { -1. } else { 1. };
     }
 
-    pub fn grounded_check(self: &Self, platforms: &Vec<Rect>) -> (f32, bool) {
+    pub fn grounded_check(self: &Self, platforms: &Vec<Platform>) -> (f32, bool) {
         let ground_y = if let Some(y) = is_on_floor(self.rect, platforms, &self.vel)
             && self.vel.y >= 0.
         {
@@ -114,7 +114,7 @@ impl Enemy {
         (ground_y, ground_y != -1.)
     }
 
-    pub fn gravity(self: &mut Self, platforms: &Vec<Rect>) {
+    pub fn gravity(self: &mut Self, platforms: &Vec<Platform>) {
         let (y, is_grounded) = self.grounded_check(platforms);
         if !is_grounded {
             if self.vel.y < 10. {
@@ -196,7 +196,7 @@ pub fn enemy_controller(
     enemies: &mut Vec<Enemy>,
     bullets: &mut Vec<Bullet>,
     textures: &HashMap<String, Vec<Texture2D>>,
-    platforms: &Vec<Rect>,
+    platforms: &Vec<Platform>,
     cheats: &Cheats,
 ) {
     // remove dead enemies that are off-screen

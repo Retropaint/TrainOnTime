@@ -84,7 +84,7 @@ impl Player {
     pub fn init(&mut self) {
         self.anim_time = 0;
         self.anims.set(Anim::new(IDLE, 0, true));
-        self.pos = Vec2::new(0., -600.);
+        self.pos = Vec2::new(0., 600.);
         self.accel = 0.3;
         self.max_speed = 6.;
         self.jump = 12.;
@@ -132,7 +132,7 @@ impl Player {
     }
 }
 
-pub fn player_controller(camera: &Vec2, player: &mut Player, platforms: &Vec<Rect>) {
+pub fn player_controller(camera: &Vec2, player: &mut Player, platforms: &Vec<Platform>) {
     let scale = 0.25;
 
     let ground_y = if let Some(y) = is_on_floor(player.rect, platforms, &player.vel)

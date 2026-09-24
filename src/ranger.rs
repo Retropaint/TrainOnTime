@@ -21,7 +21,7 @@ pub fn run(
     enemy: &mut Enemy,
     player: &mut Player,
     bullets: &mut Vec<Bullet>,
-    platforms: &Vec<Rect>,
+    platforms: &Vec<Platform>,
 ) {
     // pick a random direction if player is dead
     if player.life <= 0 && enemy.player_dead_dir == 0 {

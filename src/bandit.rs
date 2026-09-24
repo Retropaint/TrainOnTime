@@ -17,7 +17,7 @@ const DEAD: &str = "Dead";
 const IDLE1: &str = "Idle1";
 const NOTICED: &str = "Noticed";
 
-pub fn run(enemy: &mut Enemy, player: &mut Player, cheats: &Cheats, platforms: &Vec<Rect>) {
+pub fn run(enemy: &mut Enemy, player: &mut Player, cheats: &Cheats, platforms: &Vec<Platform>) {
     // pick a random direction if player is dead
     if player.life <= 0 && enemy.player_dead_dir == 0 {
         enemy.player_dead_dir = if rand::gen_range(0., 1.) > 0.5 { -1 } else { 1 };
@@ -63,8 +63,9 @@ pub fn run(enemy: &mut Enemy, player: &mut Player, cheats: &Cheats, platforms: &
 
             // create attack rect, and hurt player if touching
             let pos = Vec2::new(enemy.pos.x, enemy.pos.y);
-            let left = if enemy.facing_right { 0. } else { 100. };
-            let attack_rect = Rect::new(pos.x - left, pos.y - 100., 100., 100.);
+            let range = 100.;
+            let left = if enemy.facing_right { 0. } else { range };
+            let attack_rect = Rect::new(pos.x - left, pos.y - 100., range, 100.);
             if attack_rect.intersect(player.rect) != None && enemy.attack_frame > 20 {
                 player.hurt(enemy.pos, 1);
             }

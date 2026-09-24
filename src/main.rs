@@ -113,6 +113,11 @@ pub struct Cheat {
     active: bool,
 }
 
+pub struct Platform {
+    rect: Rect,
+    room_index: i32,
+}
+
 #[derive(Default)]
 pub struct Game {
     player: player::Player,
@@ -132,7 +137,7 @@ pub struct Game {
     bullets: Vec<Bullet>,
     crosshair: Armature,
     crosshair_tex: Vec<Texture2D>,
-    platforms: Vec<Rect>,
+    platforms: Vec<Platform>,
 
     rooms_traversed: u32,
     enemies_killed: u32,
@@ -166,8 +171,10 @@ async fn main() {
     let crosshair_skf = include_bytes!("../assets/crosshair.skf");
     (game.crosshair, game.crosshair_tex) = load_from_memory(crosshair_skf);
 
-    game.platforms
-        .push(Rect::new(-99999., 615., 9999999999., 10.));
+    game.platforms.push(Platform {
+        rect: Rect::new(-99999., 615., 9999999999., 10.),
+        room_index: i32::MAX,
+    });
 
     load_background(&mut game.background);
 
@@ -618,7 +625,7 @@ pub fn gold_controller(
     player: &Player,
     camera: &Vec2,
     amount: &mut u32,
-    platforms: &Vec<Rect>,
+    platforms: &Vec<Platform>,
     font: &Font,
 ) {
     golds.retain(|gold| gold.pickup_frame < 120 && (gold.pos.x - player.pos.x).abs() < 2000.);
@@ -715,6 +722,17 @@ pub fn debugging(game: &Game) {
         let red = Color::new(1., 0., 0., 1.);
         draw_rectangle_lines(hitbox.x, hitbox.y, hitbox.w, hitbox.h, 5., red);
     }
+
+    for platform in &game.platforms {
+        draw_rectangle_lines(
+            platform.rect.x - game.camera.x,
+            platform.rect.y - game.camera.y,
+            platform.rect.w,
+            platform.rect.h,
+            5.,
+            WHITE,
+        );
+    }
 }
 
 pub fn shoot(game: &mut Game) {
@@ -778,7 +796,6 @@ pub fn shoot(game: &mut Game) {
 
             // knock enemy backward
             enemy.vel.y = -4.;
-            enemy.pos.y -= 2.;
             let is_right = enemy.pos.x > game.player.pos.x;
             enemy.vel.x = if is_right { 3. } else { -3. };
         }
@@ -844,16 +861,16 @@ pub fn go_to_zero(value: &mut f32, speed: f32) {
 }
 
 // returns exact Y value that the rect should be to stay on the floor
-pub fn is_on_floor(rect: Rect, platforms: &Vec<Rect>, vel: &Vec2) -> Option<f32> {
+pub fn is_on_floor(rect: Rect, platforms: &Vec<Platform>, vel: &Vec2) -> Option<f32> {
     for p in 0..platforms.len() {
-        let platform = platforms[p];
+        let platform = &platforms[p];
 
         // rect must be higher than platform to be eligible (with some leeway)
-        let high_enough = rect.y + rect.h / 2. < platform.y;
+        let high_enough = rect.y + rect.h / 2. < platform.rect.y;
 
-        if rect.intersect(platforms[p]) != None && high_enough {
+        if rect.intersect(platforms[p].rect) != None && high_enough {
             if p == 0 || vel.y >= 0. {
-                return Some(platform.y);
+                return Some(platform.rect.y);
             }
         }
     }

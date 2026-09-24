@@ -109,7 +109,7 @@ pub fn generate_room(
     rooms: &mut Vec<train::TrainRoom>,
     room_arm: &Armature,
     gold: &mut Vec<Gold>,
-    platforms: &mut Vec<Rect>,
+    platforms: &mut Vec<Platform>,
     enemies: &mut Vec<Enemy>,
     enemy_data: &mut Vec<Enemy>,
 ) -> i32 {
@@ -165,19 +165,22 @@ pub fn generate_room(
             // enemy spawner
             let chosen = (rand::gen_range(0., 1.) * 1. as f32).round() as usize;
             enemies.push(enemy_data[chosen].clone().init());
-            enemies.last_mut().unwrap().pos = Vec2::new(bone.pos.x + room_pos, platforms[0].y);
+            enemies.last_mut().unwrap().pos = Vec2::new(bone.pos.x + room_pos, platforms[0].rect.y);
             enemies.last_mut().unwrap().room_index = index;
         } else if bone.name == "Platform" {
             // get right-side bone of this platform
             let end = new_room.armature.bones[b + 1].pos;
 
             // platform spawner
-            let platform = Rect::new(
-                bone.pos.x + room_pos,
-                bone.pos.y + 700.,
-                end.x - bone.pos.x,
-                10.,
-            );
+            let platform = Platform {
+                rect: Rect::new(
+                    bone.pos.x + room_pos,
+                    bone.pos.y + 700.,
+                    end.x - bone.pos.x,
+                    10.,
+                ),
+                room_index: index,
+            };
 
             platforms.push(platform);
         }

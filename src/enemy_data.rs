@@ -15,12 +15,12 @@ pub fn load_enemies(enemies: &mut Vec<Enemy>, texes: &mut HashMap<String, Vec<Te
     let textures;
     (bandit.armature, textures) = load_from_memory(include_bytes!("../assets/bandit.skf"));
     bandit.name = "bandit".to_string();
-    bandit.speed = 5.;
+    bandit.speed = 8.;
     bandit.accel = 0.25;
     bandit.jump = 8.;
-    bandit.speed_offset = 2.;
+    bandit.speed_offset = 3.;
     bandit.jump_offset = 5.;
-    bandit.rect= Rect::new(-25., -135., 50., 135.);
+    bandit.rect = Rect::new(-25., -135., 50., 135.);
     bandit.health = 2;
     texes.insert("bandit".to_string(), textures);
 
