@@ -154,14 +154,16 @@ pub fn generate_room(
 
         let room_pos = ROOM_WIDTH * index as f32;
 
-        if bone.name == "Gold" && rand::gen_range(0., 1.) > 0.5 {
+        let eligible = rand::gen_range(0., 1.) > 0.5;
+
+        if bone.name == "Gold" && eligible {
             // gold spawner
             gold.push(Gold {
                 pos: Vec2::new(bone.pos.x + room_pos - 20., 560.),
                 tex: "coins".to_string(),
                 ..Default::default()
             });
-        } else if bone.name == "Enemy" && rand::gen_range(0., 1.) > 0.5 {
+        } else if bone.name == "Enemy" && eligible {
             // enemy spawner
             let chosen = (rand::gen_range(0., 1.) * 1. as f32).round() as usize;
             enemies.push(enemy_data[chosen].clone().init());

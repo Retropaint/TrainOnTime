@@ -54,7 +54,7 @@ pub fn run(
             enemy.chase_player(target, IDLE, BREATH, BLINK);
         }
         enemy.move_anim_controller(TURN, RUN);
-        enemy.attack_player_check(350., relative_pos, ATTACK);
+        enemy.attack_player_check(400., relative_pos, ATTACK);
     } else {
         // attacking player
         let anims = &enemy.anims.anims;

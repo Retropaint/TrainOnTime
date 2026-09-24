@@ -422,7 +422,6 @@ pub fn gaming(game: &mut Game) {
         &game.camera,
         &mut game.gold_amount,
         &game.platforms,
-        &game.font,
         &mut game.last_gold_frame,
     );
 
@@ -653,7 +652,6 @@ pub fn gold_controller(
     camera: &Vec2,
     amount: &mut u32,
     platforms: &Vec<Platform>,
-    font: &Font,
     last_gold_frame: &mut u32,
 ) {
     golds.retain(|gold| gold.pickup_frame < 120 && (gold.pos.x - player.pos.x).abs() < 2000.);
@@ -784,7 +782,7 @@ pub fn shoot(game: &mut Game) {
         (game.player.aimer.x - real_pos.x) / 0.25,
         (game.player.aimer.y - real_pos.y) / 0.25,
     );
-    let range = 500.;
+    let range = 700.;
     let mut end = rel_mouse.normalize() * range;
     let start = real_pos;
     end += start;
