@@ -139,6 +139,10 @@ pub struct Game {
     crosshair_tex: Vec<Texture2D>,
     platforms: Vec<Platform>,
 
+    // frames since the last gold item was picked up.
+    // used for GOLD text glow.
+    last_gold_frame: u32,
+
     rooms_traversed: u32,
     enemies_killed: u32,
 
@@ -419,6 +423,7 @@ pub fn gaming(game: &mut Game) {
         &mut game.gold_amount,
         &game.platforms,
         &game.font,
+        &mut game.last_gold_frame,
     );
 
     if game.player.life <= 0 {
@@ -427,6 +432,8 @@ pub fn gaming(game: &mut Game) {
 
     // player controller
     player::player_controller(&game.camera, &mut game.player, &game.platforms);
+
+    taken_gold_controller(&mut game.gold, &game.camera, &game.font);
 
     // make camera follow player
     camera(game);
@@ -485,6 +492,8 @@ pub fn gaming(game: &mut Game) {
 
     // UI
     game_ui(&game);
+
+    game.last_gold_frame += 1;
 }
 
 pub fn game_over(game: &mut Game) {
@@ -582,8 +591,10 @@ pub fn game_ui(game: &Game) {
     let mut row = 70.;
 
     let gold = format!("Gold: {}", format_num(game.gold_amount_ui));
+    let glow = (game.last_gold_frame as f32 / 30.).min(1.);
     let gold_col = Color::new(1., 0.9, 0., 1.);
-    text(&gold, 10., row, 30, gold_col, BLACK, &game.font);
+    let out_col = Color::new(1. - glow, 0.9 - glow, 0. - glow, 1.);
+    text(&gold, 10., row, 30, gold_col, out_col, &game.font);
 
     row += 30.;
 
@@ -643,6 +654,7 @@ pub fn gold_controller(
     amount: &mut u32,
     platforms: &Vec<Platform>,
     font: &Font,
+    last_gold_frame: &mut u32,
 ) {
     golds.retain(|gold| gold.pickup_frame < 120 && (gold.pos.x - player.pos.x).abs() < 2000.);
 
@@ -667,6 +679,7 @@ pub fn gold_controller(
                 *amount += value;
                 play_snd(&data.1, false, 0.1);
                 gold.pickup_frame = 1;
+                *last_gold_frame = 0;
             }
 
             // gravity
@@ -680,15 +693,28 @@ pub fn gold_controller(
 
             gold.pos.x += gold.vel.x;
             gold.pos.y += gold.vel.y;
-        } else {
-            let opacity = (gold.pickup_frame as f32 / 120.).min(1.);
-            gold.pos.y -= 1.;
-            let str = format!("+{}", value);
-            let col = Color::new(1., 0.9, 0., 1. - opacity);
-            let out_col = Color::new(0., 0., 0., 1. - opacity);
-            text(&str, pos.x, pos.y, 30, col, out_col, &font);
-            gold.pickup_frame += 1;
         }
+    }
+}
+
+pub fn taken_gold_controller(golds: &mut Vec<Gold>, camera: &Vec2, font: &Font) {
+    for g in 0..golds.len() {
+        let gold = &mut golds[g];
+        let pos = gold.pos - *camera;
+
+        if gold.pickup_frame < 1 {
+            continue;
+        }
+        let value = if gold.tex == "coins" { 100 } else { 0 };
+
+        let opacity = (gold.pickup_frame as f32 / 120.).min(1.);
+        gold.pos.y -= 1.;
+        let str = format!("+{}", value);
+        let col = Color::new(1., 0.9, 0., 1. - opacity);
+        let glow = (gold.pickup_frame as f32 / 30.).min(1.);
+        let out_col = Color::new(1. - glow, 0.9 - glow, 0., 1. - opacity);
+        text(&str, pos.x, pos.y, 30, col, out_col, &font);
+        gold.pickup_frame += 1;
     }
 }
 
