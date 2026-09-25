@@ -317,10 +317,20 @@ pub fn window_size() {
     set_window_size(1280, 600);
 }
 
-pub fn text_button(str: &str, x: f32, y: f32, color: Color, font: &Font, ui: &mut Ui) -> bool {
+pub fn text_button(
+    str: &str,
+    x: f32,
+    y: f32,
+    scale: u16,
+    color: Color,
+    font: &Font,
+    ui: &mut Ui,
+) -> (bool, bool) {
     let button = ui.button(Vec2::new(x, y), str);
-    text(str, x, y + 60., 60, color, BLACK, &font);
-    button
+    text(str, x, y + scale as f32, scale, color, BLACK, &font);
+    let rect = Rect::new(x, y, str.len() as f32 * scale as f32 / 2., 60.);
+    let contains = rect.contains(Vec2::new(mouse_position().0, mouse_position().1));
+    (button, contains)
 }
 
 pub fn main_menu(game: &mut Game) {
@@ -353,12 +363,16 @@ pub fn main_menu(game: &mut Game) {
     );
 
     root_ui().group(123, window, |ui| {
+        set_mouse_cursor(miniquad::CursorIcon::Default);
         let pressed_enter = is_key_pressed(KeyCode::Enter);
         ui.style_builder().text_color(BLACK);
         let pos = Vec2::new(window.x / 2. + 50., 200.);
         let color = Color::new(1., 0.9, 0., 1.);
-        let button = text_button("Hop in!", pos.x, pos.y, color, &game.font, ui);
-        if (button || pressed_enter) && game.state.next != GameStates::Game {
+        let button = text_button("Hop in!", pos.x, pos.y, 60, color, &game.font, ui);
+        if button.1 {
+            set_mouse_cursor(miniquad::CursorIcon::Pointer);
+        }
+        if (button.0 || pressed_enter) && game.state.next != GameStates::Game {
             game.state.change(GameStates::Game);
         }
     });
