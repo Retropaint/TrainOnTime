@@ -17,7 +17,13 @@ const DEAD: &str = "Dead";
 const IDLE1: &str = "Idle1";
 const NOTICED: &str = "Noticed";
 
-pub fn run(enemy: &mut Enemy, player: &mut Player, cheats: &Cheats, platforms: &Vec<Platform>) {
+pub fn run(
+    enemy: &mut Enemy,
+    player: &mut Player,
+    cheats: &Cheats,
+    platforms: &Vec<Platform>,
+    camera: &Vec2,
+) {
     // pick a random direction if player is dead
     if player.life <= 0 && enemy.player_dead_dir == 0 {
         enemy.player_dead_dir = if rand::gen_range(0., 1.) > 0.5 { -1 } else { 1 };
@@ -50,7 +56,7 @@ pub fn run(enemy: &mut Enemy, player: &mut Player, cheats: &Cheats, platforms: &
             enemy.chase_player(target, IDLE, BREATH, BLINK);
         }
         enemy.move_anim_controller(TURN, RUN);
-        enemy.attack_player_check(100., relative_pos, ATTACK);
+        enemy.attack_player_check(Vec2::new(150., 125.), relative_pos, ATTACK, 90);
     } else {
         // attacking player
         let anims = &enemy.anims.anims;
@@ -61,19 +67,30 @@ pub fn run(enemy: &mut Enemy, player: &mut Player, cheats: &Cheats, platforms: &
                 enemy.anims.clear();
             }
 
+            let active_frame = 15;
+
+            // lunge toward player
+            if enemy.attack_frame == active_frame {
+                let left = if enemy.facing_right { 1. } else { -1. };
+                enemy.vel.x = 12. * left;
+                enemy.vel.y = -5.;
+            }
+
+            go_to_zero(&mut enemy.vel.x, 0.2);
+
             // create attack rect, and hurt player if touching
             let pos = Vec2::new(enemy.pos.x, enemy.pos.y);
-            let range = 100.;
+            let range = 70.;
             let left = if enemy.facing_right { 0. } else { range };
             let attack_rect = Rect::new(pos.x - left, pos.y - 100., range, 100.);
-            if attack_rect.intersect(player.rect) != None && enemy.attack_frame > 20 {
+            if attack_rect.intersect(player.rect) != None && enemy.attack_frame >= active_frame {
                 player.hurt(enemy.pos, 1);
             }
 
-            if cheats.debug.active {
+            if cheats.debug.active && enemy.attack_frame > active_frame {
                 draw_rectangle_lines(
-                    attack_rect.x,
-                    attack_rect.y,
+                    attack_rect.x - camera.x,
+                    attack_rect.y - camera.y,
                     attack_rect.w,
                     attack_rect.h,
                     5.,

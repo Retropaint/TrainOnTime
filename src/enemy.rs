@@ -159,8 +159,19 @@ impl Enemy {
         }
     }
 
-    pub fn attack_player_check(self: &mut Self, range: f32, relative_pos: Vec2, attack_anim: &str) {
-        if relative_pos.x.abs() < range && !self.hurt && self.noticed_frames > 30 {
+    pub fn attack_player_check(
+        self: &mut Self,
+        range: Vec2,
+        relative_pos: Vec2,
+        attack_anim: &str,
+        cooldown_frame: u32,
+    ) {
+        if relative_pos.x.abs() < range.x
+            && relative_pos.y.abs() < range.y
+            && !self.hurt
+            && self.noticed_frames > 30
+            && self.attack_frame > cooldown_frame
+        {
             self.attacking = true;
             self.attack_frame = 0;
             self.anims.set(Anim::new(attack_anim, 5, false));
@@ -210,7 +221,7 @@ pub fn enemy_controller(
 
         // process enemy depending on its type
         if enemy.name == "bandit" {
-            bandit::run(enemy, player, cheats, platforms);
+            bandit::run(enemy, player, cheats, platforms, camera);
         } else {
             ranger::run(enemy, player, bullets, platforms);
         }
