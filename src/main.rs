@@ -326,10 +326,14 @@ pub fn text_button(
     font: &Font,
     ui: &mut Ui,
 ) -> (bool, bool) {
-    let button = ui.button(Vec2::new(x, y), str);
-    text(str, x, y + scale as f32, scale, color, BLACK, &font);
     let rect = Rect::new(x, y, str.len() as f32 * scale as f32 / 2., 60.);
     let contains = rect.contains(Vec2::new(mouse_position().0, mouse_position().1));
+    let button = ui.button(Vec2::new(x, y), str);
+    let mut out_col = BLACK;
+    if contains {
+        out_col = Color::new(color.r / 2., color.g / 2., color.b / 2., 1.);
+    }
+    text(str, x, y + scale as f32, scale, color, out_col, &font);
     (button, contains)
 }
 
