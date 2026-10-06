@@ -92,7 +92,9 @@ pub fn run(
 
     enemy.pos += enemy.vel;
 
-    enemy.rect = Rect::new(enemy.pos.x - 25., enemy.pos.y - 135., 50., 135.);
+    enemy
+        .rect
+        .move_to([enemy.pos.x - 25., enemy.pos.y - 135.].into());
 
     if enemy.noticed_frames >= 0 {
         enemy.noticed_frames += 1;

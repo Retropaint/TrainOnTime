@@ -9,6 +9,8 @@ use rusty_skelform_macroquad::load_from_memory;
 use crate::enemy::Enemy;
 
 pub fn load_enemies(enemies: &mut Vec<Enemy>, texes: &mut HashMap<String, Vec<Texture2D>>) {
+    // start of enemies
+
     // bandit
     enemies.push(Enemy::default());
     let bandit = &mut enemies[0];
@@ -38,4 +40,19 @@ pub fn load_enemies(enemies: &mut Vec<Enemy>, texes: &mut HashMap<String, Vec<Te
     ranger.rect = Rect::new(-25., -135., 50., 135.);
     ranger.health = 2;
     texes.insert("ranger".to_string(), textures);
+
+    // end of enemies
+    // start of chests
+
+    // chest (basic)
+    enemies.push(Enemy::default());
+    let chest = &mut enemies[2];
+    let textures;
+    (chest.armature, textures) = load_from_memory(include_bytes!("../assets/chest.skf"));
+    chest.name = "chest".to_string();
+    chest.rect = Rect::new(0., 0., 100., 50.);
+    chest.health = 2;
+    chest.facing_right = true;
+    chest.noticed_frames = 1;
+    texes.insert("chest".to_string(), textures);
 }

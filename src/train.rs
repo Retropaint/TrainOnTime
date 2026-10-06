@@ -55,6 +55,7 @@ pub fn generate_train(game: &mut Game) {
                 &mut game.platforms,
                 &mut game.enemies,
                 &mut game.enemy_data,
+                &game.cheats,
             );
             generate_cleanup($idx, $idxs, game);
         };
@@ -112,6 +113,7 @@ pub fn generate_room(
     platforms: &mut Vec<Platform>,
     enemies: &mut Vec<Enemy>,
     enemy_data: &mut Vec<Enemy>,
+    cheats: &Cheats,
 ) -> i32 {
     let mut index: i32 = *idxs.last().unwrap();
     while idxs.contains(&index) {
@@ -125,7 +127,8 @@ pub fn generate_room(
     let mut new_room = train::TrainRoom { index, armature };
 
     // only enable one room
-    let mut idx = (rand::gen_range(0., 1.) * 1. as f32).round() as i32;
+    //let mut idx = (rand::gen_range(0., 1.) * 2. as f32).round() as i32;
+    let mut idx = 2;
     let mut room_idx: usize = 0;
     for bone in &mut new_room.armature.bones {
         if bone.parent_id == -1 {
@@ -185,6 +188,21 @@ pub fn generate_room(
             };
 
             platforms.push(platform);
+        } else if bone.name.contains("Chest") {
+            let chest_type = if bone.name.contains("1") {
+                "basic"
+            } else {
+                "basic"
+            }
+            .to_string();
+
+            println!("spawned");
+
+            let pos = Vec2::new(bone.pos.x + room_pos, 560.);
+            let enemy_offset = 2;
+            let chosen = (rand::gen_range(0., 1.) * 0. as f32).round() as usize + enemy_offset;
+            enemies.push(enemy_data[chosen].clone().init());
+            enemies.last_mut().unwrap().pos = pos;
         }
     }
 

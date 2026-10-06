@@ -17,6 +17,7 @@ use scene::set_camera;
 
 mod animator;
 mod bandit;
+mod chests;
 mod enemy;
 mod enemy_data;
 mod player;

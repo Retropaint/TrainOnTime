@@ -17,10 +17,6 @@ pub struct Bullet {
     pub bulletType: BulletType,
 }
 
-impl Bullet {
-    pub fn init() {}
-}
-
 impl Default for Bullet {
     fn default() -> Self {
         Bullet {
@@ -34,7 +30,6 @@ impl Default for Bullet {
 #[derive(Default, Clone)]
 pub struct Enemy {
     pub name: String,
-    pub skf: String,
     pub speed: f32,
     pub accel: f32,
     pub speed_offset: f32,
@@ -43,9 +38,7 @@ pub struct Enemy {
     pub health: u32,
     pub attacking: bool,
     pub attack_frame: u32,
-    pub attack_rect: Rect,
 
-    pub started_landing: bool,
     pub hurt: bool,
     pub facing_right: bool,
     pub armature: Armature,
@@ -219,11 +212,17 @@ pub fn enemy_controller(
     for e in 0..enemies.len() {
         let enemy = &mut enemies[e];
 
+        if enemy.name == "chest" {
+            println!("{}", enemy.pos);
+        }
+
         // process enemy depending on its type
         if enemy.name == "bandit" {
             bandit::run(enemy, player, cheats, platforms, camera);
-        } else {
+        } else if enemy.name == "ranger" {
             ranger::run(enemy, player, bullets, platforms);
+        } else if enemy.name == "chest" {
+            chests::run(enemy);
         }
 
         // general enemy stuff
