@@ -162,7 +162,7 @@ pub fn generate_room(
         if bone.name == "Gold" && eligible {
             // gold spawner
             gold.push(Gold {
-                pos: Vec2::new(bone.pos.x + room_pos - 20., 560.),
+                pos: Vec2::new(bone.pos.x + room_pos - 20., -bone.pos.y + 300.),
                 tex: "coins".to_string(),
                 ..Default::default()
             });
