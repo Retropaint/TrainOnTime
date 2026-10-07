@@ -57,7 +57,7 @@ pub fn generate_train(game: &mut Game) {
                 &mut game.enemy_data,
                 &game.cheats,
             );
-            generate_cleanup($idx, $idxs, game);
+            generate_cleanup(game.player.room_index, $idxs, game);
         };
     }
 
@@ -196,13 +196,12 @@ pub fn generate_room(
             }
             .to_string();
 
-            println!("spawned");
-
             let pos = Vec2::new(bone.pos.x + room_pos, 560.);
             let enemy_offset = 2;
             let chosen = (rand::gen_range(0., 1.) * 0. as f32).round() as usize + enemy_offset;
             enemies.push(enemy_data[chosen].clone().init());
             enemies.last_mut().unwrap().pos = pos;
+            enemies.last_mut().unwrap().room_index = index;
         }
     }
 
@@ -259,17 +258,16 @@ pub fn render_train_wheels(train: &mut Train, camera: &Vec2, pos: Vec2) {
     }
 }
 
-pub fn generate_cleanup(inc: i32, idxs: &Vec<i32>, game: &mut Game) {
+pub fn generate_cleanup(idx: i32, idxs: &Vec<i32>, game: &mut Game) {
     // remove excess rooms from opposite side
-    let last = *idxs.last().unwrap();
-    let target = if inc == 1 { last } else { idxs[0] };
-    let allowed = vec![target - 2, target - 1, target, target + 1, target + 2];
+    let allowed = vec![idx - 2, idx - 1, idx, idx + 1, idx + 2];
     let rooms = &mut game.train.rooms;
     rooms.retain(|room| allowed.contains(&room.index));
 
     // remove idle enemeies that aren't in existing rooms
-    game.enemies
-        .retain(|enemy| enemy.noticed_frames >= 0 || allowed.contains(&enemy.room_index));
+    game.enemies.retain(|enemy| {
+        (enemy.noticed_frames >= 0 && !enemy.is_static) || allowed.contains(&enemy.room_index)
+    });
 
     // remove platforms
     game.platforms.retain(|platform| {
