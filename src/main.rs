@@ -437,7 +437,10 @@ pub fn gaming(game: &mut Game) {
                 game.gold.push(Gold {
                     pos: Vec2::new(enemy.pos.x, enemy.pos.y - 100.),
                     tex: "coins".to_string(),
-                    vel: Vec2::new(rand::gen_range(0.1, 3.) * vel_x, -10.),
+                    vel: Vec2::new(
+                        rand::gen_range(0.5, 3.) * vel_x,
+                        rand::gen_range(0.5, 1.) * -10.,
+                    ),
                     ..Default::default()
                 });
             }

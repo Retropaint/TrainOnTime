@@ -19,9 +19,8 @@ pub fn run(chest: &mut Enemy, player: &Player, platforms: &Vec<Platform>) {
     chest.notice_player(player, player.pos, "");
 
     chest.gravity(platforms);
-    chest
-        .rect
-        .move_to([chest.pos.x - 50., chest.pos.y - 50.].into());
+    let pos = chest.pos;
+    chest.rect.move_to([pos.x - 50., pos.y - 50.].into());
     chest.pos += chest.vel;
     animation_controller(&mut chest.armature, &mut chest.anims.anims);
 }
