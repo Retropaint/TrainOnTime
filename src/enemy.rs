@@ -47,6 +47,7 @@ pub struct Enemy {
     pub anims: Anims,
     pub noticed_frames: i32,
     pub room_index: i32,
+    pub is_static: bool,
 
     // when player is dead, enemies will randomly go in either
     // direction to look like they're moving on
@@ -54,6 +55,7 @@ pub struct Enemy {
 
     // generates gold once, after death
     pub dead_gold: bool,
+    pub dead_gold_max: u32,
 
     // collision rect.
     // (x, y) - left-top offset
@@ -74,9 +76,14 @@ impl Enemy {
     pub fn notice_player(self: &mut Self, player: &Player, target: Vec2, noticed_anim: &str) {
         if player.room_index == self.room_index && self.noticed_frames == -1 {
             self.noticed_frames = 0;
-            self.anims.set(Anim::new(noticed_anim, 0, false));
-            self.facing_right = target.x > self.pos.x;
-            self.vel.y = -5.;
+            if noticed_anim != "" {
+                self.anims.set(Anim::new(noticed_anim, 0, false));
+            }
+
+            if !self.is_static {
+                self.facing_right = target.x > self.pos.x;
+                self.vel.y = -5.;
+            }
         }
     }
 
@@ -212,17 +219,13 @@ pub fn enemy_controller(
     for e in 0..enemies.len() {
         let enemy = &mut enemies[e];
 
-        if enemy.name == "chest" {
-            println!("{}", enemy.pos);
-        }
-
         // process enemy depending on its type
         if enemy.name == "bandit" {
             bandit::run(enemy, player, cheats, platforms, camera);
         } else if enemy.name == "ranger" {
             ranger::run(enemy, player, bullets, platforms);
         } else if enemy.name == "chest" {
-            chests::run(enemy);
+            chests::run(enemy, player, platforms);
         }
 
         // general enemy stuff

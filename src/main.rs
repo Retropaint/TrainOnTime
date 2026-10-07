@@ -430,14 +430,17 @@ pub fn gaming(game: &mut Game) {
             continue;
         }
 
-        if rand::gen_range(0., 1.) > 0.5 {
-            let vel_x = if enemy.facing_right { 1. } else { -1. };
-            game.gold.push(Gold {
-                pos: Vec2::new(enemy.pos.x, enemy.pos.y - 100.),
-                tex: "coins".to_string(),
-                vel: Vec2::new(rand::gen_range(0.1, 3.) * vel_x, -10.),
-                ..Default::default()
-            });
+        for _ in 0..enemy.dead_gold_max {
+            if rand::gen_range(0., 1.) > 0.5 {
+                let rng = rand::gen_range(0., 1.) > 0.5;
+                let vel_x = if rng { 1. } else { -1. };
+                game.gold.push(Gold {
+                    pos: Vec2::new(enemy.pos.x, enemy.pos.y - 100.),
+                    tex: "coins".to_string(),
+                    vel: Vec2::new(rand::gen_range(0.1, 3.) * vel_x, -10.),
+                    ..Default::default()
+                });
+            }
         }
 
         enemy.dead_gold = true;
@@ -864,9 +867,11 @@ pub fn shoot(game: &mut Game) {
             }
 
             // knock enemy backward
-            enemy.vel.y = -4.;
-            let is_right = enemy.pos.x > game.player.pos.x;
-            enemy.vel.x = if is_right { 3. } else { -3. };
+            if !enemy.is_static {
+                enemy.vel.y = -4.;
+                let is_right = enemy.pos.x > game.player.pos.x;
+                enemy.vel.x = if is_right { 3. } else { -3. };
+            }
         }
     }
 

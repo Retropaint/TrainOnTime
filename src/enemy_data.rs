@@ -52,7 +52,8 @@ pub fn load_enemies(enemies: &mut Vec<Enemy>, texes: &mut HashMap<String, Vec<Te
     chest.name = "chest".to_string();
     chest.rect = Rect::new(0., 0., 100., 50.);
     chest.health = 2;
-    chest.facing_right = true;
-    chest.noticed_frames = 1;
+    chest.facing_right = false;
+    chest.is_static = true;
+    chest.dead_gold_max = 6;
     texes.insert("chest".to_string(), textures);
 }
