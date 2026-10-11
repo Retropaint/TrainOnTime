@@ -115,6 +115,7 @@ pub struct Cheats {
     debug: Cheat,
     more: Cheat,
     live: Cheat,
+    room: Cheat,
 }
 
 #[derive(Default)]
@@ -278,6 +279,22 @@ pub fn cheats(game: &mut Game) {
     if game.cheats.live.step == 4 {
         game.player.life += 3;
         game.cheats.live.step = 0;
+    }
+
+    // ROOM cheat code
+    let cheat = vec![KC::R, KC::O, KC::O, KC::M];
+    if game.cheats.room.step != 4 {
+        for c in 0..cheat.len() {
+            cheat_key(cheat[c], c as u32, &mut game.cheats.room.step);
+        }
+    } else {
+        let rooms = vec![KC::Key0, KC::Key1, KC::Key2, KC::Key3];
+        for r in 0..rooms.len() {
+            if is_key_pressed(rooms[r]) {
+                game.cheats.room.step += r as u32 + 1;
+                println!("{}", game.cheats.room.step);
+            }
+        }
     }
 }
 

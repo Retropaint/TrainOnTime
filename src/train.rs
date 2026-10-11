@@ -127,7 +127,11 @@ pub fn generate_room(
     let mut new_room = train::TrainRoom { index, armature };
 
     // only enable one room
-    let mut idx = (rand::gen_range(0., 1.) * 2. as f32).round() as i32;
+    //let mut idx = (rand::gen_range(0., 1.) * 2. as f32).round() as i32;
+    let mut idx = 3;
+    if cheats.room.step > 4 {
+        idx = cheats.room.step as i32 - 4;
+    }
     let mut room_idx: usize = 0;
     for bone in &mut new_room.armature.bones {
         if bone.parent_id == -1 {
@@ -169,20 +173,16 @@ pub fn generate_room(
             // enemy spawner
             let chosen = (rand::gen_range(0., 1.) * 1. as f32).round() as usize;
             enemies.push(enemy_data[chosen].clone().init());
-            enemies.last_mut().unwrap().pos = Vec2::new(bone.pos.x + room_pos, platforms[0].rect.y);
+            enemies.last_mut().unwrap().pos = Vec2::new(bone.pos.x + room_pos, -bone.pos.y + 300.);
             enemies.last_mut().unwrap().room_index = index;
         } else if bone.name == "Platform" {
             // get right-side bone of this platform
             let end = new_room.armature.bones[b + 1].pos;
 
             // platform spawner
+            let width = (end.x - bone.pos.x).abs();
             let platform = Platform {
-                rect: Rect::new(
-                    bone.pos.x + room_pos,
-                    -bone.pos.y + 300.,
-                    end.x - bone.pos.x,
-                    10.,
-                ),
+                rect: Rect::new(bone.pos.x + room_pos, -bone.pos.y + 300., width, 10.),
                 room_index: index,
             };
 
@@ -195,7 +195,7 @@ pub fn generate_room(
             }
             .to_string();
 
-            let pos = Vec2::new(bone.pos.x + room_pos, 560.);
+            let pos = Vec2::new(bone.pos.x + room_pos, -bone.pos.y + 300.);
             let enemy_offset = 2;
             let chosen = (rand::gen_range(0., 1.) * 0. as f32).round() as usize + enemy_offset;
             enemies.push(enemy_data[chosen].clone().init());

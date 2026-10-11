@@ -24,6 +24,7 @@ pub fn load_enemies(enemies: &mut Vec<Enemy>, texes: &mut HashMap<String, Vec<Te
     bandit.jump_offset = 5.;
     bandit.rect = Rect::new(-25., -135., 50., 135.);
     bandit.health = 2;
+    bandit.dead_gold_max = 1;
     texes.insert("bandit".to_string(), textures);
 
     // ranger
@@ -39,6 +40,7 @@ pub fn load_enemies(enemies: &mut Vec<Enemy>, texes: &mut HashMap<String, Vec<Te
     ranger.jump_offset = 5.;
     ranger.rect = Rect::new(-25., -135., 50., 135.);
     ranger.health = 2;
+    ranger.dead_gold_max = 1;
     texes.insert("ranger".to_string(), textures);
 
     // end of enemies
