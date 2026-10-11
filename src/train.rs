@@ -180,7 +180,7 @@ pub fn generate_room(
             let platform = Platform {
                 rect: Rect::new(
                     bone.pos.x + room_pos,
-                    bone.pos.y + 700.,
+                    -bone.pos.y + 300.,
                     end.x - bone.pos.x,
                     10.,
                 ),
