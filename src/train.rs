@@ -157,7 +157,7 @@ pub fn generate_room(
 
         let room_pos = ROOM_WIDTH * index as f32;
 
-        let eligible = rand::gen_range(0., 1.) > 0.5;
+        let eligible = rand::gen_range(0., 1.) > 0.25;
 
         if bone.name == "Gold" && eligible {
             // gold spawner
