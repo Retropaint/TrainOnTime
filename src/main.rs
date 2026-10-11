@@ -777,7 +777,7 @@ pub fn gold_controller(
 
             // gravity
             let ground_offset = 40.;
-            if let Some(y) = is_on_floor(rect, platforms, &gold.vel) {
+            if let Some(y) = is_on_floor(rect, platforms, &gold.vel, false) {
                 gold.vel = Vec2::new(0., 0.);
                 gold.pos.y = y - ground_offset;
             } else {
@@ -1003,9 +1003,18 @@ pub fn go_to_zero(value: &mut f32, speed: f32) {
 }
 
 // returns exact Y value that the rect should be to stay on the floor
-pub fn is_on_floor(rect: Rect, platforms: &Vec<Platform>, vel: &Vec2) -> Option<f32> {
+pub fn is_on_floor(
+    rect: Rect,
+    platforms: &Vec<Platform>,
+    vel: &Vec2,
+    dropping: bool,
+) -> Option<f32> {
     for p in 0..platforms.len() {
         let platform = &platforms[p];
+
+        if p > 0 && dropping {
+            continue;
+        }
 
         // rect must be higher than platform to be eligible (with some leeway)
         let high_enough = rect.y + rect.h / 2. < platform.rect.y;

@@ -105,7 +105,7 @@ impl Enemy {
     }
 
     pub fn grounded_check(self: &Self, platforms: &Vec<Platform>) -> (f32, bool) {
-        let ground_y = if let Some(y) = is_on_floor(self.rect, platforms, &self.vel)
+        let ground_y = if let Some(y) = is_on_floor(self.rect, platforms, &self.vel, false)
             && self.vel.y >= 0.
         {
             y

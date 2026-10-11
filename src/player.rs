@@ -54,6 +54,9 @@ pub struct Player {
     pub shot: bool,
     pub ammo: u32,
     pub reload: bool,
+
+    // frames since Drop (S) was last pressed
+    pub drop_frame: u32,
 }
 
 impl Player {
@@ -67,7 +70,7 @@ impl Player {
 
         // knockback
         self.pos.y -= -1.;
-        self.vel.y = -5.;
+        self.vel.y = -10.;
         let from_left = enemy_pos.x < self.pos.x;
         self.vel.x = if from_left { 5. } else { -5. };
 
@@ -94,6 +97,8 @@ impl Player {
         self.shot_frame = 999;
 
         self.hurt_frame = 999;
+
+        self.drop_frame = 999;
     }
 
     pub async fn init_async(&mut self) {
@@ -135,7 +140,8 @@ impl Player {
 pub fn player_controller(camera: &Vec2, player: &mut Player, platforms: &Vec<Platform>) {
     let scale = 0.25;
 
-    let ground_y = if let Some(y) = is_on_floor(player.rect, platforms, &player.vel)
+    let ground_y = if let Some(y) =
+        is_on_floor(player.rect, platforms, &player.vel, player.drop_frame < 30)
         && player.vel.y >= -1.
     {
         y
@@ -177,6 +183,10 @@ pub fn player_controller(camera: &Vec2, player: &mut Player, platforms: &Vec<Pla
             player.facing_right = false;
         } else {
             go_to_zero(&mut player.vel.x, 1.);
+        }
+
+        if is_key_pressed(KeyCode::S) {
+            player.drop_frame = 0;
         }
 
         if is_key_pressed(KeyCode::R) {
@@ -307,4 +317,5 @@ pub fn player_controller(camera: &Vec2, player: &mut Player, platforms: &Vec<Pla
     player.anim_time += 1;
     player.shot_frame += 1;
     player.hurt_frame += 1;
+    player.drop_frame += 1;
 }
