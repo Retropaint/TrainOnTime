@@ -453,7 +453,7 @@ pub fn gaming(game: &mut Game) {
     );
 
     // shake camera when player gets hurt
-    if game.player.hurt && game.player.hurt_frame == 0 {
+    if game.player.hurt && game.player.hurt_frame < 5 {
         let dir = if game.player.vel.x > 0. { -1. } else { 1. };
         game.camera_offset = Vec2::new(30. * dir, 10.);
     }
