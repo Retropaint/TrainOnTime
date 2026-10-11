@@ -201,7 +201,38 @@ impl Enemy {
     }
 }
 
-pub fn enemy_controller(
+// renders enemies that must be behind gold renders
+pub fn background_enemy_controller(
+    camera: &Vec2,
+    player: &mut Player,
+    enemies: &mut Vec<Enemy>,
+    bullets: &mut Vec<Bullet>,
+    textures: &HashMap<String, Vec<Texture2D>>,
+    platforms: &Vec<Platform>,
+    cheats: &Cheats,
+) {
+    for e in 0..enemies.len() {
+        let enemy = &mut enemies[e];
+
+        if enemy.health <= 0 {
+            if enemy.name == "bandit" {
+                bandit::run(enemy, player, cheats, platforms, camera);
+                render_enemy(enemy, camera, textures);
+            } else if enemy.name == "ranger" {
+                ranger::run(enemy, player, bullets, platforms);
+                render_enemy(enemy, camera, textures);
+            }
+        }
+
+        if enemy.name == "chest" {
+            chests::run(enemy, player, platforms);
+            render_enemy(enemy, camera, textures);
+        }
+    }
+}
+
+// renders enemies that must be in front of gold renders
+pub fn foreground_enemy_controller(
     camera: &Vec2,
     player: &mut Player,
     enemies: &mut Vec<Enemy>,
@@ -218,33 +249,38 @@ pub fn enemy_controller(
 
     for e in 0..enemies.len() {
         let enemy = &mut enemies[e];
+        if enemy.health <= 0 {
+            continue;
+        }
 
         // process enemy depending on its type
         if enemy.name == "bandit" {
             bandit::run(enemy, player, cheats, platforms, camera);
+            render_enemy(enemy, camera, textures);
         } else if enemy.name == "ranger" {
             ranger::run(enemy, player, bullets, platforms);
-        } else if enemy.name == "chest" {
-            chests::run(enemy, player, platforms);
+            render_enemy(enemy, camera, textures);
         }
-
-        // general enemy stuff
-        let scale = 0.25;
-        let dir = if enemy.facing_right { 1. } else { -1. };
-        let position = Vec2::new(enemy.pos.x - camera.x, enemy.pos.y - camera.y);
-        let options = &ConstructOptions {
-            position,
-            scale: Vec2::new(scale * dir, scale),
-            velocity: Vec2::new(enemy.vel.x * dir, -enemy.vel.y),
-        };
-        construct(&mut enemy.armature, options);
-        draw(
-            &mut enemy.armature.constructed_bones,
-            &enemy.armature.visuals,
-            textures.get(&enemy.name).unwrap(),
-            &vec![&enemy.armature.styles[0]],
-        );
     }
+}
+
+pub fn render_enemy(enemy: &mut Enemy, camera: &Vec2, textures: &HashMap<String, Vec<Texture2D>>) {
+    // general enemy stuff
+    let scale = 0.25;
+    let dir = if enemy.facing_right { 1. } else { -1. };
+    let position = Vec2::new(enemy.pos.x - camera.x, enemy.pos.y - camera.y);
+    let options = &ConstructOptions {
+        position,
+        scale: Vec2::new(scale * dir, scale),
+        velocity: Vec2::new(enemy.vel.x * dir, -enemy.vel.y),
+    };
+    construct(&mut enemy.armature, options);
+    draw(
+        &mut enemy.armature.constructed_bones,
+        &enemy.armature.visuals,
+        textures.get(&enemy.name).unwrap(),
+        &vec![&enemy.armature.styles[0]],
+    );
 }
 
 pub fn bullet_controller(

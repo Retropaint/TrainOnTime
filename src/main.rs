@@ -400,17 +400,6 @@ pub fn gaming(game: &mut Game) {
     // load more rooms as player traverses train
     train::generate_train(game);
 
-    // process all enemy logic
-    enemy::enemy_controller(
-        &game.camera,
-        &mut game.player,
-        &mut game.enemies,
-        &mut game.bullets,
-        &game.enemy_textures,
-        &game.platforms,
-        &game.cheats,
-    );
-
     enemy::bullet_controller(
         &mut game.bullets,
         game.bullet_tex.as_ref().unwrap(),
@@ -449,6 +438,17 @@ pub fn gaming(game: &mut Game) {
         enemy.dead_gold = true;
     }
 
+    // process all enemy logic
+    enemy::background_enemy_controller(
+        &game.camera,
+        &mut game.player,
+        &mut game.enemies,
+        &mut game.bullets,
+        &game.enemy_textures,
+        &game.platforms,
+        &game.cheats,
+    );
+
     // render gold, as well as collision with player
     gold_controller(
         &mut game.gold,
@@ -458,6 +458,17 @@ pub fn gaming(game: &mut Game) {
         &mut game.gold_amount,
         &game.platforms,
         &mut game.last_gold_frame,
+    );
+
+    // process all enemy logic
+    enemy::foreground_enemy_controller(
+        &game.camera,
+        &mut game.player,
+        &mut game.enemies,
+        &mut game.bullets,
+        &game.enemy_textures,
+        &game.platforms,
+        &game.cheats,
     );
 
     if game.player.life <= 0 {
