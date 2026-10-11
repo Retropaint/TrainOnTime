@@ -46,7 +46,7 @@ pub fn run(
         enemy.anims.set(Anim::new(DEAD, 0, false));
 
         enemy.vel.x = 0.;
-        //enemy.pos.y += enemy.vel.y;
+        enemy.pos.y += enemy.vel.y;
         return;
     }
 
