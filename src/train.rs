@@ -52,7 +52,6 @@ pub fn generate_train(game: &mut Game) {
                 &mut game.train.rooms,
                 &game.train.room_arm,
                 &mut game.gold,
-                &game.gold_data,
                 &mut game.platforms,
                 &mut game.enemies,
                 &mut game.enemy_data,
@@ -111,7 +110,6 @@ pub fn generate_room(
     rooms: &mut Vec<train::TrainRoom>,
     room_arm: &Armature,
     gold: &mut Vec<Gold>,
-    gold_data: &Vec<GoldData>,
     platforms: &mut Vec<Platform>,
     enemies: &mut Vec<Enemy>,
     enemy_data: &mut Vec<Enemy>,
@@ -129,8 +127,7 @@ pub fn generate_room(
     let mut new_room = train::TrainRoom { index, armature };
 
     // only enable one room
-    //let mut idx = (rand::gen_range(0., 1.) * 2. as f32).round() as i32;
-    let mut idx = 1;
+    let mut idx = (rand::gen_range(0., 1.) * 2. as f32).round() as i32;
     let mut room_idx: usize = 0;
     for bone in &mut new_room.armature.bones {
         if bone.parent_id == -1 {

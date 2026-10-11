@@ -55,6 +55,7 @@ pub struct Enemy {
 
     // generates gold once, after death
     pub dead_gold: bool,
+    pub dead_gold_min: u32,
     pub dead_gold_max: u32,
 
     // collision rect.

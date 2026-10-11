@@ -187,7 +187,7 @@ async fn main() {
     (game.crosshair, game.crosshair_tex) = load_from_memory(crosshair_skf);
 
     game.platforms.push(Platform {
-        rect: Rect::new(-99999., 615., 9999999999., 10.),
+        rect: Rect::new(-99999., 617., 9999999999., 10.),
         room_index: i32::MAX,
     });
 
@@ -447,19 +447,15 @@ pub fn gaming(game: &mut Game) {
             continue;
         }
 
-        for _ in 0..enemy.dead_gold_max {
+        // spawn the minimum amount of gold
+        for _ in 0..enemy.dead_gold_min {
+            spawn_dead_gold(&mut game.gold, enemy.pos);
+        }
+
+        // spawn max amount of gold with RNG
+        for _ in 0..(enemy.dead_gold_max - enemy.dead_gold_min) {
             if rand::gen_range(0., 1.) > 0.5 {
-                let rng = rand::gen_range(0., 1.) > 0.5;
-                let vel_x = if rng { 1. } else { -1. };
-                game.gold.push(Gold {
-                    id: 0,
-                    pos: Vec2::new(enemy.pos.x, enemy.pos.y - 100.),
-                    vel: Vec2::new(
-                        rand::gen_range(0.5, 3.) * vel_x,
-                        rand::gen_range(0.5, 1.) * -10.,
-                    ),
-                    ..Default::default()
-                });
+                spawn_dead_gold(&mut game.gold, enemy.pos);
             }
         }
 
@@ -561,7 +557,7 @@ pub fn gaming(game: &mut Game) {
     );
 
     // increment gold_amount_ui to the actual amount
-    let inc_speed = 3;
+    let inc_speed = 5;
     game.gold_amount_ui = (game.gold_amount_ui + inc_speed).min(game.gold_amount);
 
     // UI
@@ -1004,4 +1000,18 @@ pub fn is_on_floor(rect: Rect, platforms: &Vec<Platform>, vel: &Vec2) -> Option<
         }
     }
     None
+}
+
+pub fn spawn_dead_gold(gold: &mut Vec<Gold>, enemy_pos: Vec2) {
+    let rng = rand::gen_range(0., 1.) > 0.5;
+    let vel_x = if rng { 1. } else { -1. };
+    gold.push(Gold {
+        id: rand::gen_range(0., 1. as f32).round() as usize,
+        pos: Vec2::new(enemy_pos.x, enemy_pos.y - 100.),
+        vel: Vec2::new(
+            rand::gen_range(0.5, 3.) * vel_x,
+            rand::gen_range(0.5, 1.) * -10.,
+        ),
+        ..Default::default()
+    });
 }

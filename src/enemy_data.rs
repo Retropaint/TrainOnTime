@@ -54,6 +54,7 @@ pub fn load_enemies(enemies: &mut Vec<Enemy>, texes: &mut HashMap<String, Vec<Te
     chest.health = 2;
     chest.facing_right = false;
     chest.is_static = true;
+    chest.dead_gold_max = 2;
     chest.dead_gold_max = 6;
     texes.insert("chest".to_string(), textures);
 }
