@@ -89,10 +89,19 @@ pub struct MainMenu {
 
 #[derive(Default)]
 pub struct Gold {
+    id: usize,
     pos: Vec2,
-    tex: String,
     vel: Vec2,
     pickup_frame: u32,
+}
+
+#[derive(Default)]
+pub struct GoldData {
+    pub texture: Option<Texture2D>,
+    pub snd: Option<Sound>,
+    pub value: u32,
+    pub scale: f32,
+    pub offset: Vec2,
 }
 
 #[derive(Default)]
@@ -129,7 +138,7 @@ pub struct Game {
     camera: Vec2,
     camera_offset: Vec2,
     gold: Vec<Gold>,
-    gold_data: HashMap<String, (Texture2D, Sound)>,
+    gold_data: Vec<GoldData>,
     gold_amount: u32,
     gold_amount_ui: u32,
     font: Font,
@@ -296,11 +305,28 @@ pub fn load_background(bg: &mut Background) {
     bg.cacti.push((tex, Vec2::new(0., 0.)));
 }
 
-pub async fn load_gold(gold_data: &mut HashMap<String, (Texture2D, Sound)>) {
+pub async fn load_gold(gold_data: &mut Vec<GoldData>) {
     let coin_tex =
         Texture2D::from_file_with_format(include_bytes!("../assets/gold/coins.png"), None);
     let coin_snd = load_sound_from_bytes(include_bytes!("../assets/audio/coin.ogg"));
-    gold_data.insert("coins".to_string(), (coin_tex, coin_snd.await.unwrap()));
+    gold_data.push(GoldData {
+        texture: Some(coin_tex),
+        snd: Some(coin_snd.await.unwrap()),
+        scale: 0.125,
+        offset: Vec2::new(-5., 0.),
+        value: 100,
+    });
+
+    let gold_bar_tex =
+        Texture2D::from_file_with_format(include_bytes!("../assets/gold/goldbar.png"), None);
+    let coin_snd = load_sound_from_bytes(include_bytes!("../assets/audio/coin.ogg"));
+    gold_data.push(GoldData {
+        texture: Some(gold_bar_tex),
+        snd: Some(coin_snd.await.unwrap()),
+        scale: 0.075,
+        offset: Vec2::new(-20., 20.),
+        value: 500,
+    });
 }
 
 pub fn load_menu(menu: &mut MainMenu) {
@@ -339,6 +365,8 @@ pub fn text_button(
 }
 
 pub fn main_menu(game: &mut Game) {
+    render_background(&mut game.background, &game.player.vel);
+
     let window = Vec2::new(screen_width().next_down(), screen_height().next_down());
 
     // room background
@@ -424,8 +452,8 @@ pub fn gaming(game: &mut Game) {
                 let rng = rand::gen_range(0., 1.) > 0.5;
                 let vel_x = if rng { 1. } else { -1. };
                 game.gold.push(Gold {
+                    id: 0,
                     pos: Vec2::new(enemy.pos.x, enemy.pos.y - 100.),
-                    tex: "coins".to_string(),
                     vel: Vec2::new(
                         rand::gen_range(0.5, 3.) * vel_x,
                         rand::gen_range(0.5, 1.) * -10.,
@@ -458,6 +486,7 @@ pub fn gaming(game: &mut Game) {
         &mut game.gold_amount,
         &game.platforms,
         &mut game.last_gold_frame,
+        &game.cheats,
     );
 
     // process all enemy logic
@@ -478,7 +507,7 @@ pub fn gaming(game: &mut Game) {
     // player controller
     player::player_controller(&game.camera, &mut game.player, &game.platforms);
 
-    taken_gold_controller(&mut game.gold, &game.camera, &game.font);
+    taken_gold_controller(&mut game.gold, &game.gold_data, &game.camera, &game.font);
 
     // make camera follow player
     camera(game);
@@ -586,6 +615,7 @@ pub fn restart_game(game: &mut Game) {
     }];
 }
 
+// renders background of course, but also doubles as an RNG generator (due to constant rand calls)
 pub fn render_background(bg: &mut Background, player_vel: &Vec2) {
     let params = DrawTextureParams {
         dest_size: Some(Vec2::new(screen_width(), 200.)),
@@ -693,37 +723,43 @@ pub fn text_params(font: &Font, font_size: u16, color: Color) -> TextParams {
 
 pub fn gold_controller(
     golds: &mut Vec<Gold>,
-    gold_textures: &HashMap<String, (Texture2D, Sound)>,
+    gold_data: &Vec<GoldData>,
     player: &Player,
     camera: &Vec2,
     amount: &mut u32,
     platforms: &Vec<Platform>,
     last_gold_frame: &mut u32,
+    cheats: &Cheats,
 ) {
     golds.retain(|gold| gold.pickup_frame < 120 && (gold.pos.x - player.pos.x).abs() < 2000.);
 
     for g in 0..golds.len() {
         let gold = &mut golds[g];
-        let data = gold_textures.get(&gold.tex).unwrap();
+        let data = &gold_data[gold.id];
         let pos = gold.pos - *camera;
-
-        let value = if gold.tex == "coins" { 100 } else { 0 };
 
         if gold.pickup_frame < 1 {
             // render gold
             let params = DrawTextureParams {
-                dest_size: Some(Vec2::new(40., 40.)),
+                dest_size: Some(data.texture.as_ref().unwrap().size() * data.scale),
                 ..Default::default()
             };
-            draw_texture_ex(&data.0, pos.x, pos.y, Color::new(1., 1., 1., 1.), params);
+            let tex = &data.texture.as_ref().unwrap();
+            let col = Color::new(1., 1., 1., 1.);
+            let tex_pos = Vec2::new(pos.x + data.offset.x, pos.y + data.offset.y);
+            draw_texture_ex(tex, tex_pos.x, tex_pos.y, col, params);
 
             // check if player is touching it
             let rect = Rect::new(gold.pos.x, gold.pos.y, 40., 40.);
             if rect.intersect(player.rect) != None {
-                *amount += value;
-                play_snd(&data.1, false, 0.1);
+                *amount += data.value;
+                play_snd(&data.snd.as_ref().unwrap(), false, 0.1);
                 gold.pickup_frame = 1;
                 *last_gold_frame = 0;
+            }
+            if cheats.debug.active {
+                let pos = Vec2::new(rect.x - camera.x, rect.y - camera.y);
+                draw_rectangle_lines(pos.x, pos.y, rect.w, rect.h, 5., col);
             }
 
             // gravity
@@ -741,19 +777,24 @@ pub fn gold_controller(
     }
 }
 
-pub fn taken_gold_controller(golds: &mut Vec<Gold>, camera: &Vec2, font: &Font) {
+pub fn taken_gold_controller(
+    golds: &mut Vec<Gold>,
+    gold_data: &Vec<GoldData>,
+    camera: &Vec2,
+    font: &Font,
+) {
     for g in 0..golds.len() {
         let gold = &mut golds[g];
+        let data = &gold_data[gold.id];
         let pos = gold.pos - *camera;
 
         if gold.pickup_frame < 1 {
             continue;
         }
-        let value = if gold.tex == "coins" { 100 } else { 0 };
 
         let opacity = (gold.pickup_frame as f32 / 120.).min(1.);
         gold.pos.y -= 1.;
-        let str = format!("+{}", value);
+        let str = format!("+{}", data.value);
         let col = Color::new(1., 0.9, 0., 1. - opacity);
         let glow = (gold.pickup_frame as f32 / 30.).min(1.);
         let out_col = Color::new(1. - glow, 0.9 - glow, 0., 1. - opacity);
