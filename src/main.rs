@@ -102,6 +102,7 @@ pub struct GoldData {
     pub value: u32,
     pub scale: f32,
     pub offset: Vec2,
+    pub color: Color,
 }
 
 #[derive(Default)]
@@ -336,6 +337,7 @@ pub async fn load_gold(gold_data: &mut Vec<GoldData>) {
         scale: 0.125,
         offset: Vec2::new(-5., 0.),
         value: 100,
+        color: WHITE,
     });
 
     let gold_bar_tex =
@@ -347,6 +349,18 @@ pub async fn load_gold(gold_data: &mut Vec<GoldData>) {
         scale: 0.075,
         offset: Vec2::new(-20., 20.),
         value: 500,
+        color: WHITE,
+    });
+
+    let hat_tex = Texture2D::from_file_with_format(include_bytes!("../assets/hat.png"), None);
+    let coin_snd = load_sound_from_bytes(include_bytes!("../assets/audio/coin.ogg"));
+    gold_data.push(GoldData {
+        texture: Some(hat_tex),
+        snd: Some(coin_snd.await.unwrap()),
+        scale: 0.2,
+        offset: Vec2::new(-20., 0.),
+        value: 0,
+        color: Color::from_rgba(85, 53, 28, 255),
     });
 }
 
@@ -613,7 +627,6 @@ pub fn game_over(game: &mut Game) {
 
 pub fn restart_game(game: &mut Game) {
     game.heist_start_time = -1.;
-    game.player.life = 3;
     game.gold_amount = 0;
     game.gold_amount_ui = 0;
     game.enemies = vec![];
@@ -704,27 +717,33 @@ pub fn game_ui(game: &Game) {
     let time = format!("time: {:02}:{:02}", minutes, seconds,);
     text(&time, 10., row, 30, WHITE, BLACK, &game.font);
 
-    row += 10.;
+    row += 15.;
 
-    // hats for life
+    // hats for life.
+    // these are translucent to not block too much of the screen.
+    let mut hat_pos = Vec2::new(-40., row - 30.);
     for hat in 0..game.player.life {
+        if hat % 4 == 0 {
+            hat_pos.y += 30.;
+            hat_pos.x = -40.;
+        }
         let params = DrawTextureParams {
             dest_size: Some(game.hat_img.as_ref().unwrap().size() / 5.),
             ..Default::default()
         };
 
         let img = game.hat_img.as_ref().unwrap();
-        let outline = 2.;
-        let black = BLACK;
-        let hat_x = 10. + hat as f32 * 50.;
+        let outline = 1.;
+        let black = Color::from_rgba(0, 0, 0, 10);
+        hat_pos.x += 45.;
 
-        draw_texture_ex(img, hat_x, row + outline, black, params.clone());
-        draw_texture_ex(img, hat_x, row - outline, black, params.clone());
-        draw_texture_ex(img, hat_x + outline, row, black, params.clone());
-        draw_texture_ex(img, hat_x - outline, row, black, params.clone());
+        draw_texture_ex(img, hat_pos.x, hat_pos.y + outline, black, params.clone());
+        draw_texture_ex(img, hat_pos.x, hat_pos.y - outline, black, params.clone());
+        draw_texture_ex(img, hat_pos.x + outline, hat_pos.y, black, params.clone());
+        draw_texture_ex(img, hat_pos.x - outline, hat_pos.y, black, params.clone());
 
-        let col = Color::from_rgba(85, 53, 28, 255);
-        draw_texture_ex(img, hat_x, row, col, params);
+        let col = Color::from_rgba(85, 53, 28, 150);
+        draw_texture_ex(img, hat_pos.x, hat_pos.y, col, params);
     }
 }
 
@@ -757,7 +776,7 @@ pub fn text_params(font: &Font, font_size: u16, color: Color) -> TextParams {
 pub fn gold_controller(
     golds: &mut Vec<Gold>,
     gold_data: &Vec<GoldData>,
-    player: &Player,
+    player: &mut Player,
     camera: &Vec2,
     amount: &mut u32,
     platforms: &Vec<Platform>,
@@ -778,9 +797,8 @@ pub fn gold_controller(
                 ..Default::default()
             };
             let tex = &data.texture.as_ref().unwrap();
-            let col = Color::new(1., 1., 1., 1.);
             let tex_pos = Vec2::new(pos.x + data.offset.x, pos.y + data.offset.y);
-            draw_texture_ex(tex, tex_pos.x, tex_pos.y, col, params);
+            draw_texture_ex(tex, tex_pos.x, tex_pos.y, data.color, params);
 
             // check if player is touching it
             let rect = Rect::new(gold.pos.x, gold.pos.y, 40., 40.);
@@ -789,10 +807,15 @@ pub fn gold_controller(
                 play_snd(&data.snd.as_ref().unwrap(), false, 0.1);
                 gold.pickup_frame = 1;
                 *last_gold_frame = 0;
+
+                // this is hat - give player +1 life
+                if gold.id == 2 {
+                    player.life += 1;
+                }
             }
             if cheats.debug.active {
                 let pos = Vec2::new(rect.x - camera.x, rect.y - camera.y);
-                draw_rectangle_lines(pos.x, pos.y, rect.w, rect.h, 5., col);
+                draw_rectangle_lines(pos.x, pos.y, rect.w, rect.h, 5., YELLOW);
             }
 
             // gravity
@@ -821,7 +844,7 @@ pub fn taken_gold_controller(
         let data = &gold_data[gold.id];
         let pos = gold.pos - *camera;
 
-        if gold.pickup_frame < 1 {
+        if gold.pickup_frame < 1 || data.value == 0 {
             continue;
         }
 
@@ -1049,10 +1072,26 @@ pub fn is_on_floor(
 }
 
 pub fn spawn_dead_gold(gold: &mut Vec<Gold>, enemy_pos: Vec2) {
+    // small chance to spawn a hat instead of gold
+    let hat_rng = rand::gen_range(0., 1.) > 0.95;
+    let vel_x = if hat_rng { 1. } else { -1. };
+    if hat_rng {
+        gold.push(Gold {
+            id: 2,
+            pos: Vec2::new(enemy_pos.x, enemy_pos.y - 100.),
+            vel: Vec2::new(
+                rand::gen_range(0.5, 3.) * vel_x,
+                rand::gen_range(0.5, 1.) * -10.,
+            ),
+            ..Default::default()
+        });
+        return;
+    }
+
     let rng = rand::gen_range(0., 1.) > 0.5;
     let vel_x = if rng { 1. } else { -1. };
     gold.push(Gold {
-        id: rand::gen_range(0., 1. as f32).round() as usize,
+        id: (rand::gen_range(0., 1. as f32) * 1.).round() as usize,
         pos: Vec2::new(enemy_pos.x, enemy_pos.y - 100.),
         vel: Vec2::new(
             rand::gen_range(0.5, 3.) * vel_x,
