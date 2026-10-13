@@ -482,15 +482,17 @@ pub fn gaming(game: &mut Game) {
             continue;
         }
 
+        let is_chest = enemy.name == "chest";
+
         // spawn the minimum amount of gold
         for _ in 0..enemy.dead_gold_min {
-            spawn_dead_gold(&mut game.gold, enemy.pos);
+            spawn_dead_gold(&mut game.gold, enemy.pos, is_chest, game.player.life);
         }
 
         // spawn max amount of gold with RNG
         for _ in 0..(enemy.dead_gold_max - enemy.dead_gold_min) {
             if rand::gen_range(0., 1.) > 0.5 {
-                spawn_dead_gold(&mut game.gold, enemy.pos);
+                spawn_dead_gold(&mut game.gold, enemy.pos, is_chest, game.player.life);
             }
         }
 
@@ -1071,21 +1073,32 @@ pub fn is_on_floor(
     None
 }
 
-pub fn spawn_dead_gold(gold: &mut Vec<Gold>, enemy_pos: Vec2) {
-    // small chance to spawn a hat instead of gold
-    let hat_rng = rand::gen_range(0., 1.) > 0.95;
-    let vel_x = if hat_rng { 1. } else { -1. };
-    if hat_rng {
-        gold.push(Gold {
-            id: 2,
-            pos: Vec2::new(enemy_pos.x, enemy_pos.y - 100.),
-            vel: Vec2::new(
-                rand::gen_range(0.5, 3.) * vel_x,
-                rand::gen_range(0.5, 1.) * -10.,
-            ),
-            ..Default::default()
-        });
-        return;
+pub fn spawn_dead_gold(gold: &mut Vec<Gold>, enemy_pos: Vec2, is_chest: bool, lives: u32) {
+    let vel = Vec2::new(rand::gen_range(0.5, 3.), rand::gen_range(0.5, 1.));
+
+    if is_chest {
+        // small chance to spawn a hat instead of gold, in a chest
+        let hat_rng = rand::gen_range(0., 1.) > 0.99;
+        let vel_x = if hat_rng { 1. } else { -1. };
+        if hat_rng {
+            if lives < 3 {
+                gold.push(Gold {
+                    id: 2,
+                    pos: Vec2::new(enemy_pos.x, enemy_pos.y - 100.),
+                    vel: Vec2::new(vel.x * vel_x, vel.y * -10.),
+                    ..Default::default()
+                });
+            } else {
+                // if player already has 3 lives, reward them with a gold bar
+                gold.push(Gold {
+                    id: 1,
+                    pos: Vec2::new(enemy_pos.x, enemy_pos.y - 100.),
+                    vel: Vec2::new(vel.x * vel_x, vel.y * -10.),
+                    ..Default::default()
+                });
+            }
+            return;
+        }
     }
 
     let rng = rand::gen_range(0., 1.) > 0.5;
@@ -1093,10 +1106,7 @@ pub fn spawn_dead_gold(gold: &mut Vec<Gold>, enemy_pos: Vec2) {
     gold.push(Gold {
         id: (rand::gen_range(0., 1. as f32) * 1.).round() as usize,
         pos: Vec2::new(enemy_pos.x, enemy_pos.y - 100.),
-        vel: Vec2::new(
-            rand::gen_range(0.5, 3.) * vel_x,
-            rand::gen_range(0.5, 1.) * -10.,
-        ),
+        vel: Vec2::new(vel.x * vel_x, vel.y * -10.),
         ..Default::default()
     });
 }
