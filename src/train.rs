@@ -127,8 +127,7 @@ pub fn generate_room(
     let mut new_room = train::TrainRoom { index, armature };
 
     // only enable one room
-    //let mut idx = (rand::gen_range(0., 1.) * 2. as f32).round() as i32;
-    let mut idx = 3;
+    let mut idx = (rand::gen_range(0., 1.) * 3. as f32).round() as i32;
     if cheats.room.step > 4 {
         idx = cheats.room.step as i32 - 4;
     }

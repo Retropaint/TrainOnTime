@@ -149,6 +149,7 @@ pub struct Game {
     crosshair: Armature,
     crosshair_tex: Vec<Texture2D>,
     platforms: Vec<Platform>,
+    hat_img: Option<Texture2D>,
 
     // frames since the last gold item was picked up.
     // used for GOLD text glow.
@@ -186,6 +187,9 @@ async fn main() {
 
     let crosshair_skf = include_bytes!("../assets/crosshair.skf");
     (game.crosshair, game.crosshair_tex) = load_from_memory(crosshair_skf);
+
+    let hat = include_bytes!("../assets/hat.png");
+    game.hat_img = Some(Texture2D::from_file_with_format(hat, None));
 
     game.platforms.push(Platform {
         rect: Rect::new(-99999., 617., 9999999999., 10.),
@@ -700,12 +704,28 @@ pub fn game_ui(game: &Game) {
     let time = format!("time: {:02}:{:02}", minutes, seconds,);
     text(&time, 10., row, 30, WHITE, BLACK, &game.font);
 
-    row += 30.;
+    row += 10.;
 
-    // LIFE
-    let col = Color::from_rgba(200, 30, 30, 255);
-    let life = format!("Life: {}", game.player.life);
-    text(&life, 10., row, 30, col, BLACK, &game.font);
+    // hats for life
+    for hat in 0..game.player.life {
+        let params = DrawTextureParams {
+            dest_size: Some(game.hat_img.as_ref().unwrap().size() / 5.),
+            ..Default::default()
+        };
+
+        let img = game.hat_img.as_ref().unwrap();
+        let outline = 2.;
+        let black = BLACK;
+        let hat_x = 10. + hat as f32 * 50.;
+
+        draw_texture_ex(img, hat_x, row + outline, black, params.clone());
+        draw_texture_ex(img, hat_x, row - outline, black, params.clone());
+        draw_texture_ex(img, hat_x + outline, row, black, params.clone());
+        draw_texture_ex(img, hat_x - outline, row, black, params.clone());
+
+        let col = Color::from_rgba(85, 53, 28, 255);
+        draw_texture_ex(img, hat_x, row, col, params);
+    }
 }
 
 // https://stackoverflow.com/a/67834588
