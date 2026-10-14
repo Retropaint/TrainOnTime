@@ -1099,29 +1099,27 @@ pub fn spawn_dead_gold(
 ) {
     let vel = Vec2::new(rand::gen_range(0.5, 3.), rand::gen_range(0.5, 1.));
 
-    if is_chest {
-        // small chance to spawn a hat instead of gold, in a chest
-        let hat_rng = rand::gen_range(0., 1.) > 0.99;
-        let vel_x = if hat_rng { 1. } else { -1. };
-        if hat_rng {
-            if lives < 3 {
-                gold.push(Gold {
-                    id: 2,
-                    pos: Vec2::new(enemy_pos.x, enemy_pos.y - 100.),
-                    vel: Vec2::new(vel.x * vel_x, vel.y * -10.),
-                    ..Default::default()
-                });
-            } else {
-                // if player already has 3 lives, reward them with a gold bar
-                gold.push(Gold {
-                    id: 1,
-                    pos: Vec2::new(enemy_pos.x, enemy_pos.y - 100.),
-                    vel: Vec2::new(vel.x * vel_x, vel.y * -10.),
-                    ..Default::default()
-                });
-            }
-            return;
+    // small chance to spawn a hat instead of gold, in a chest
+    let hat_rng = rand::gen_range(0., 1.) > 0.9;
+    let vel_x = if hat_rng { 1. } else { -1. };
+    if hat_rng {
+        if lives < 3 {
+            gold.push(Gold {
+                id: 2,
+                pos: Vec2::new(enemy_pos.x, enemy_pos.y - 100.),
+                vel: Vec2::new(vel.x * vel_x, vel.y * -10.),
+                ..Default::default()
+            });
+        } else if is_chest {
+            // if player already has 3 lives, reward them with a gold bar
+            gold.push(Gold {
+                id: 1,
+                pos: Vec2::new(enemy_pos.x, enemy_pos.y - 100.),
+                vel: Vec2::new(vel.x * vel_x, vel.y * -10.),
+                ..Default::default()
+            });
         }
+        return;
     }
 
     let vel_rng = rand::gen_range(0., 1.) > 0.5;
