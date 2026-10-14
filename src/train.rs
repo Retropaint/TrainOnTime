@@ -128,25 +128,35 @@ pub fn generate_room(
     };
     let mut new_room = train::TrainRoom { index, armature };
 
-    // only enable one room
-    let mut idx = (rand::gen_range(0., 1.) * 3. as f32).round() as i32;
-    if cheats.room.step > 4 {
-        idx = cheats.room.step as i32 - 4;
-    }
-    let mut room_idx: usize = 0;
-    for bone in &mut new_room.armature.bones {
+    // get room count
+    let mut room_groups: Vec<Vec<usize>> = vec![];
+    for b in 0..new_room.armature.bones.len() {
+        let bone = &new_room.armature.bones[b];
         if bone.parent_id == -1 {
-            idx -= 1;
+            let last_char = bone.name.chars().last().unwrap();
+            let room_milestone: f32 = last_char.to_string().parse().unwrap();
+            if room_groups.len() == 0 || room_groups.len() - 1 < room_milestone as usize {
+                room_groups.push(vec![b]);
+            } else {
+                room_groups[room_milestone as usize].push(b);
+            }
         }
-        if idx == -1 {
+    }
+
+    // only enable one room
+    let group = &room_groups[milestone as usize];
+    let idx = group[(rand::gen_range(0., 1.) * (group.len() - 1) as f32).round() as usize] as i32;
+    println!("{} {:?}", idx, room_groups);
+    for b in 0..new_room.armature.bones.len() {
+        let bone = &mut new_room.armature.bones[b];
+        if b == idx as usize {
             bone.hidden = false;
-            room_idx = bone.id as usize + 1;
             break;
         }
     }
 
     // enable elements from this room
-    for b in room_idx..new_room.armature.bones.len() {
+    for b in (idx as usize + 1)..new_room.armature.bones.len() {
         let bone = &new_room.armature.bones[b];
 
         // entering room; stop generation
