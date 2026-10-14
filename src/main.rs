@@ -151,6 +151,8 @@ pub struct Game {
     crosshair_tex: Vec<Texture2D>,
     platforms: Vec<Platform>,
     hat_img: Option<Texture2D>,
+
+    // see `get_milestone()` for more
     current_milestone: u32,
 
     // frames since the last gold item was picked up.
@@ -1133,12 +1135,25 @@ pub fn spawn_dead_gold(
     });
 }
 
+// milestones unlock more content as more gold is accumulated.
+// milestone progression is only based on gold amount.
 pub fn get_milestone(gold_amount: u32) -> u32 {
     if gold_amount > 5000 {
         // unlocks chests
         return 2;
     } else if gold_amount > 1000 {
         // unlocks gold bars
+        return 1;
+    }
+    return 0;
+}
+
+// opposite of milestones - danger upgrades over time.
+// this makes the time limit worth caring about.
+pub fn get_danger(heist_start_time: f64) -> u32 {
+    let time = get_time() - heist_start_time;
+    if time > 60. {
+        // spawn rangers
         return 1;
     }
     return 0;

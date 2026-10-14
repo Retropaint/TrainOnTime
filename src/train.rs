@@ -56,6 +56,7 @@ pub fn generate_train(game: &mut Game) {
                 &mut game.enemies,
                 &mut game.enemy_data,
                 game.current_milestone,
+                game.heist_start_time,
                 &game.cheats,
             );
             generate_cleanup(game.player.room_index, $idxs, game);
@@ -115,6 +116,7 @@ pub fn generate_room(
     enemies: &mut Vec<Enemy>,
     enemy_data: &mut Vec<Enemy>,
     milestone: u32,
+    heist_start_time: f64,
     cheats: &Cheats,
 ) -> i32 {
     let mut index: i32 = *idxs.last().unwrap();
@@ -189,7 +191,9 @@ pub fn generate_room(
             });
         } else if bone.name == "Enemy" && eligible {
             // enemy spawner
-            let chosen = (rand::gen_range(0., 1.) * 1. as f32).round() as usize;
+            let danger = get_danger(heist_start_time);
+            let eligible_enemy: f32 = if danger == 1 { 1. } else { 0. };
+            let chosen = (rand::gen_range(0., 1.) * eligible_enemy).round() as usize;
             enemies.push(enemy_data[chosen].clone().init());
             enemies.last_mut().unwrap().pos = Vec2::new(bone.pos.x + room_pos, -bone.pos.y + 300.);
             enemies.last_mut().unwrap().room_index = index;
