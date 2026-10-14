@@ -134,17 +134,23 @@ pub fn generate_room(
         let bone = &new_room.armature.bones[b];
         if bone.parent_id == -1 {
             let last_char = bone.name.chars().last().unwrap();
-            let room_milestone: f32 = last_char.to_string().parse().unwrap();
-            if room_groups.len() == 0 || room_groups.len() - 1 < room_milestone as usize {
-                room_groups.push(vec![b]);
-            } else {
-                room_groups[room_milestone as usize].push(b);
+            let room_milestone: usize = last_char.to_string().parse().unwrap();
+            while room_groups.len() == 0 || room_groups.len() - 1 < room_milestone {
+                room_groups.push(vec![]);
             }
+            room_groups[room_milestone as usize].push(b);
         }
     }
 
+    // some milestones don't have an associated group; if so,
+    // spawn last group with actual rooms
+    let mut group_to_spawn = milestone as usize;
+    while room_groups[group_to_spawn].len() == 0 {
+        group_to_spawn -= 1;
+    }
+
     // only enable one room
-    let group = &room_groups[milestone as usize];
+    let group = &room_groups[group_to_spawn];
     let idx = group[(rand::gen_range(0., 1.) * (group.len() - 1) as f32).round() as usize] as i32;
     println!("{} {:?}", idx, room_groups);
     for b in 0..new_room.armature.bones.len() {
