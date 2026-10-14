@@ -55,6 +55,7 @@ pub fn generate_train(game: &mut Game) {
                 &mut game.platforms,
                 &mut game.enemies,
                 &mut game.enemy_data,
+                game.current_milestone,
                 &game.cheats,
             );
             generate_cleanup(game.player.room_index, $idxs, game);
@@ -113,6 +114,7 @@ pub fn generate_room(
     platforms: &mut Vec<Platform>,
     enemies: &mut Vec<Enemy>,
     enemy_data: &mut Vec<Enemy>,
+    milestone: u32,
     cheats: &Cheats,
 ) -> i32 {
     let mut index: i32 = *idxs.last().unwrap();
@@ -162,9 +164,10 @@ pub fn generate_room(
         let eligible = rand::gen_range(0., 1.) > 0.25;
 
         if bone.name == "Gold" && eligible {
+            let eligible_gold = if milestone >= 1 { 1. } else { 0. };
             // gold spawner
             gold.push(Gold {
-                id: rand::gen_range(0., 1. as f32).round() as usize,
+                id: (rand::gen_range(0., 1. as f32) * eligible_gold).round() as usize,
                 pos: Vec2::new(bone.pos.x + room_pos - 20., -bone.pos.y + 300.),
                 ..Default::default()
             });

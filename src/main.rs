@@ -9,7 +9,7 @@ use macroquad::{
     ui::{Skin, Ui, root_ui, widgets},
     window,
 };
-use miniquad::window::{set_mouse_cursor, set_window_size};
+use miniquad::window::{set_mouse_cursor, set_window_position, set_window_size};
 use player::Player;
 use rusty_skelform::{Animation, Armature, Bone, Visuals};
 use rusty_skelform_macroquad::{ConstructOptions, animate, construct, draw, load_from_memory};
@@ -151,6 +151,7 @@ pub struct Game {
     crosshair_tex: Vec<Texture2D>,
     platforms: Vec<Platform>,
     hat_img: Option<Texture2D>,
+    current_milestone: u32,
 
     // frames since the last gold item was picked up.
     // used for GOLD text glow.
@@ -179,6 +180,7 @@ async fn main() {
     game.state.next = GameStates::MainMenu;
     game.font = load_ttf_font_from_bytes(include_bytes!("../assets/nandaka_western.ttf")).unwrap();
     game.last_gold_frame = 99;
+    game.current_milestone = 0;
 
     let black = include_bytes!("../assets/black.png");
     game.state.black = Some(Texture2D::from_file_with_format(black, None));
@@ -486,13 +488,25 @@ pub fn gaming(game: &mut Game) {
 
         // spawn the minimum amount of gold
         for _ in 0..enemy.dead_gold_min {
-            spawn_dead_gold(&mut game.gold, enemy.pos, is_chest, game.player.life);
+            spawn_dead_gold(
+                &mut game.gold,
+                enemy.pos,
+                is_chest,
+                game.player.life,
+                game.current_milestone,
+            );
         }
 
         // spawn max amount of gold with RNG
         for _ in 0..(enemy.dead_gold_max - enemy.dead_gold_min) {
             if rand::gen_range(0., 1.) > 0.5 {
-                spawn_dead_gold(&mut game.gold, enemy.pos, is_chest, game.player.life);
+                spawn_dead_gold(
+                    &mut game.gold,
+                    enemy.pos,
+                    is_chest,
+                    game.player.life,
+                    game.current_milestone,
+                );
             }
         }
 
@@ -601,6 +615,7 @@ pub fn gaming(game: &mut Game) {
     game_ui(&game);
 
     game.last_gold_frame += 1;
+    game.current_milestone = get_milestone(game.gold_amount);
 }
 
 pub fn game_over(game: &mut Game) {
@@ -1073,7 +1088,13 @@ pub fn is_on_floor(
     None
 }
 
-pub fn spawn_dead_gold(gold: &mut Vec<Gold>, enemy_pos: Vec2, is_chest: bool, lives: u32) {
+pub fn spawn_dead_gold(
+    gold: &mut Vec<Gold>,
+    enemy_pos: Vec2,
+    is_chest: bool,
+    lives: u32,
+    milestone: u32,
+) {
     let vel = Vec2::new(rand::gen_range(0.5, 3.), rand::gen_range(0.5, 1.));
 
     if is_chest {
@@ -1101,12 +1122,24 @@ pub fn spawn_dead_gold(gold: &mut Vec<Gold>, enemy_pos: Vec2, is_chest: bool, li
         }
     }
 
-    let rng = rand::gen_range(0., 1.) > 0.5;
-    let vel_x = if rng { 1. } else { -1. };
+    let vel_rng = rand::gen_range(0., 1.) > 0.5;
+    let vel_x = if vel_rng { 1. } else { -1. };
+    let eligible = if milestone >= 1 { 1. } else { 0. };
     gold.push(Gold {
-        id: (rand::gen_range(0., 1. as f32) * 1.).round() as usize,
+        id: (rand::gen_range(0., 1. as f32) * eligible).round() as usize,
         pos: Vec2::new(enemy_pos.x, enemy_pos.y - 100.),
         vel: Vec2::new(vel.x * vel_x, vel.y * -10.),
         ..Default::default()
     });
+}
+
+pub fn get_milestone(gold_amount: u32) -> u32 {
+    if gold_amount > 5000 {
+        // unlocks chests
+        return 2;
+    } else if gold_amount > 1000 {
+        // unlocks gold bars
+        return 1;
+    }
+    return 0;
 }
