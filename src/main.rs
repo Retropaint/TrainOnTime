@@ -1153,6 +1153,9 @@ pub fn get_danger(heist_start_time: f64) -> u32 {
     if time > 60. {
         // spawn rangers
         return 1;
+    } else if time > 10. {
+        // spawn bandits
+        return 1;
     }
     return 0;
 }

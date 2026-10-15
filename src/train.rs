@@ -180,6 +180,7 @@ pub fn generate_room(
         let room_pos = ROOM_WIDTH * index as f32;
 
         let eligible = rand::gen_range(0., 1.) > 0.25;
+        let danger = get_danger(heist_start_time);
 
         if bone.name == "Gold" && eligible {
             let eligible_gold = if milestone >= 1 { 1. } else { 0. };
@@ -189,10 +190,9 @@ pub fn generate_room(
                 pos: Vec2::new(bone.pos.x + room_pos - 20., -bone.pos.y + 300.),
                 ..Default::default()
             });
-        } else if bone.name == "Enemy" && eligible {
+        } else if bone.name == "Enemy" && eligible && danger == 1 {
             // enemy spawner
-            let danger = get_danger(heist_start_time);
-            let eligible_enemy: f32 = if danger == 1 { 1. } else { 0. };
+            let eligible_enemy: f32 = if danger == 2 { 1. } else { 0. };
             let chosen = (rand::gen_range(0., 1.) * eligible_enemy).round() as usize;
             enemies.push(enemy_data[chosen].clone().init());
             enemies.last_mut().unwrap().pos = Vec2::new(bone.pos.x + room_pos, -bone.pos.y + 300.);
