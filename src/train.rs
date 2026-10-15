@@ -134,7 +134,7 @@ pub fn generate_room(
     let mut room_groups: Vec<Vec<usize>> = vec![];
     for b in 0..new_room.armature.bones.len() {
         let bone = &new_room.armature.bones[b];
-        if bone.parent_id == -1 {
+        if b != 0 && bone.parent_id == -1 {
             let last_char = bone.name.chars().last().unwrap();
             let room_milestone: usize = last_char.to_string().parse().unwrap();
             while room_groups.len() == 0 || room_groups.len() - 1 < room_milestone {
