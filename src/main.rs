@@ -116,6 +116,7 @@ pub struct Cheats {
     debug: Cheat,
     more: Cheat,
     live: Cheat,
+    death: Cheat,
     room: Cheat,
 }
 
@@ -304,6 +305,16 @@ pub fn cheats(game: &mut Game) {
                 println!("{}", game.cheats.room.step);
             }
         }
+    }
+
+    // DEATH cheat code
+    let cheat = vec![KC::D, KC::E, KC::A, KC::T, KC::H];
+    for c in 0..cheat.len() {
+        cheat_key(cheat[c], c as u32, &mut game.cheats.death.step);
+    }
+    if game.cheats.death.step == 5 {
+        game.player.hurt(game.player.pos, 99999);
+        game.cheats.death.step = 0;
     }
 }
 
