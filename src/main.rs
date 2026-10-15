@@ -1134,28 +1134,35 @@ pub fn spawn_dead_gold(
 }
 
 // milestones unlock more content as more gold is accumulated.
-// milestone progression is only based on gold amount.
 pub fn get_milestone(gold_amount: u32) -> u32 {
-    if gold_amount > 5000 {
-        // unlocks chests
-        return 2;
-    } else if gold_amount > 1000 {
-        // unlocks gold bars
-        return 1;
+    let amounts = vec![
+        1000, // goldbars
+        5000, // room group 2
+    ];
+
+    for g in 0..amounts.len() {
+        if gold_amount < amounts[g] as u32 {
+            return g as u32;
+        }
     }
-    return 0;
+
+    amounts.len() as u32
 }
 
 // opposite of milestones - danger upgrades over time.
 // this makes the time limit worth caring about.
 pub fn get_danger(heist_start_time: f64) -> u32 {
+    let timestamps = vec![
+        10., // 19:50 - bandits
+        60., // 19:00 - rangers
+    ];
+
     let time = get_time() - heist_start_time;
-    if time > 60. {
-        // spawn rangers
-        return 1;
-    } else if time > 10. {
-        // spawn bandits
-        return 1;
+    for t in 0..timestamps.len() {
+        if time < timestamps[t] {
+            return t as u32;
+        }
     }
-    return 0;
+
+    timestamps.len() as u32
 }
