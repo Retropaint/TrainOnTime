@@ -93,6 +93,7 @@ impl Player {
         self.jump = 12.;
         self.ammo = 6;
         self.life = 3;
+        self.room_index = 0;
 
         // prevent cocking sound from playing on init
         self.shot_frame = 999;
