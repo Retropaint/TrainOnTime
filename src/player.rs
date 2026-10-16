@@ -215,6 +215,8 @@ pub fn player_controller(camera: &Vec2, player: &mut Player, platforms: &Vec<Pla
             }
         }
     } else {
+        player.anims.remove(JUMP);
+        player.anims.remove(LAND);
         player.vel.y = 0.;
         player.pos.y = ground_y;
 
@@ -229,16 +231,17 @@ pub fn player_controller(camera: &Vec2, player: &mut Player, platforms: &Vec<Pla
                 if player.vel.x < 0. {
                     player.anims.new(Anim::new(TURN, 20, true));
                 } else {
+                    player.anims.remove(TURN);
                     player.anims.new(Anim::new(RUN, 10, true));
                 }
             } else if is_key_down(KeyCode::A) {
                 if player.vel.x > 0. {
                     player.anims.new(Anim::new(TURN, 20, false));
                 } else {
+                    player.anims.remove(TURN);
                     player.anims.new(Anim::new(RUN, 10, true));
                 }
             } else {
-                player.anims.remove(LAND);
                 player.anims.new(Anim::new(IDLE, 10, true));
                 player.anims.new(Anim::new(BREATH, 0, true));
                 player.anims.new(Anim::new(BLINK, 0, true));
