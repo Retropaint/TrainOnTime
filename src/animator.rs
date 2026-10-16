@@ -54,11 +54,27 @@ impl Anims {
         self.anims = vec![];
     }
 
+    pub fn clear_except(self: &mut Self, exceptions: Vec<String>) {
+        self.anims.retain(|anim| exceptions.contains(&anim.name));
+    }
+
     pub fn debug(self: &Self) {
         println!("---");
         for anim in &self.anims {
             print!("{} {}", anim.name, anim.cycles);
             println!("")
+        }
+    }
+
+    // puts requested anim last in the array.
+    // useful for animations where one is animating bones that otherwise
+    // need to be prioritized by another animation.
+    pub fn prioritize(self: &mut Self, name: &str) {
+        let idx = self.anims.iter().position(|a| a.name == name);
+        if let Some(idx) = idx {
+            let anim = self.anims[idx].clone();
+            self.anims.remove(idx);
+            self.anims.push(anim);
         }
     }
 }

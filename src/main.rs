@@ -600,6 +600,7 @@ pub fn gaming(game: &mut Game) {
         if game.player.shot_frame == 90 {
             game.player.ammo = 6;
             game.player.reload = false;
+            game.player.anims.remove("Idle");
         }
     }
     construct(

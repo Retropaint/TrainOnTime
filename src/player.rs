@@ -167,7 +167,7 @@ pub fn player_controller(camera: &Vec2, player: &mut Player, platforms: &Vec<Pla
     if is_key_pressed(KeyCode::Space) && is_grounded {
         is_grounded = false;
         player.vel.y = -player.jump;
-        player.anims.clear();
+        player.anims.clear_except(vec!["Reloading".to_string()]);
     }
 
     if player.life <= 0 {
@@ -194,6 +194,8 @@ pub fn player_controller(camera: &Vec2, player: &mut Player, platforms: &Vec<Pla
         if is_key_pressed(KeyCode::R) {
             player.reload = true;
             player.shot_frame = 0;
+            player.anims.remove("Reloading");
+            player.anims.new(Anim::new("Reloading", 0, false));
         }
     } else if player.hurt_frame > 30 {
         player.hurt = false;
@@ -207,9 +209,9 @@ pub fn player_controller(camera: &Vec2, player: &mut Player, platforms: &Vec<Pla
 
         if player.has_control() {
             if player.vel.y < 0. {
-                player.anims.set(Anim::new(JUMP, 20, false));
+                player.anims.new(Anim::new(JUMP, 20, false));
             } else {
-                player.anims.set(Anim::new(LAND, 20, false));
+                player.anims.new(Anim::new(LAND, 20, false));
             }
         }
     } else {
@@ -218,22 +220,22 @@ pub fn player_controller(camera: &Vec2, player: &mut Player, platforms: &Vec<Pla
 
         if player.has_control() {
             if is_key_pressed(KeyCode::D) || is_key_pressed(KeyCode::A) {
-                player.anims.clear();
+                player.anims.clear_except(vec!["Reloading".to_string()]);
             } else if is_key_released(KeyCode::D) || is_key_released(KeyCode::A) {
-                player.anims.clear();
+                player.anims.clear_except(vec!["Reloading".to_string()]);
             }
 
             if is_key_down(KeyCode::D) {
                 if player.vel.x < 0. {
-                    player.anims.set(Anim::new(TURN, 20, true));
+                    player.anims.new(Anim::new(TURN, 20, true));
                 } else {
-                    player.anims.set(Anim::new(RUN, 10, true));
+                    player.anims.new(Anim::new(RUN, 10, true));
                 }
             } else if is_key_down(KeyCode::A) {
                 if player.vel.x > 0. {
-                    player.anims.set(Anim::new(TURN, 20, false));
+                    player.anims.new(Anim::new(TURN, 20, false));
                 } else {
-                    player.anims.set(Anim::new(RUN, 10, true));
+                    player.anims.new(Anim::new(RUN, 10, true));
                 }
             } else {
                 player.anims.remove(LAND);
@@ -258,9 +260,10 @@ pub fn player_controller(camera: &Vec2, player: &mut Player, platforms: &Vec<Pla
         play_snd(&player.cocking_snd.as_ref().unwrap(), false, 0.1);
     }
 
+    player.anims.prioritize("Reloading");
     animation_controller(&mut player.armature, &mut player.anims.anims);
 
-    if player.life > 0 {
+    if player.life > 0 && !player.reload {
         // head follows mouse
         let dir = if player.facing_right { 1. } else { -1. };
         let real_pos = Vec2::new(player.pos.x - camera.x, player.pos.y - camera.y);
