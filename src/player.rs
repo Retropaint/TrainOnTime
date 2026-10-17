@@ -124,8 +124,7 @@ impl Player {
             return;
         }
         if self.ammo == 0 {
-            self.shot_frame = 0;
-            self.reload = true;
+            self.reload();
             return;
         }
         self.anims.remove(SHOOT);
@@ -136,6 +135,13 @@ impl Player {
             self.ammo -= 1;
         }
         play_snd(&self.shot_snd.as_ref().unwrap(), false, 0.1);
+    }
+
+    pub fn reload(&mut self) {
+        self.shot_frame = 0;
+        self.reload = true;
+        self.anims.remove("Reloading");
+        self.anims.new(Anim::new("Reloading", 0, false));
     }
 }
 
@@ -192,10 +198,7 @@ pub fn player_controller(camera: &Vec2, player: &mut Player, platforms: &Vec<Pla
         }
 
         if is_key_pressed(KeyCode::R) {
-            player.reload = true;
-            player.shot_frame = 0;
-            player.anims.remove("Reloading");
-            player.anims.new(Anim::new("Reloading", 0, false));
+            player.reload();
         }
     } else if player.hurt_frame > 30 {
         player.hurt = false;
