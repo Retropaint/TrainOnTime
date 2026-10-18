@@ -138,6 +138,9 @@ impl Player {
     }
 
     pub fn reload(&mut self) {
+        if self.ammo == 6 {
+            return;
+        }
         self.shot_frame = 0;
         self.reload = true;
         self.anims.remove("Reloading");
