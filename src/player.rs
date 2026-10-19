@@ -161,18 +161,6 @@ pub fn player_controller(camera: &Vec2, player: &mut Player, platforms: &Vec<Pla
     };
     let mut is_grounded = ground_y != -1.;
 
-    if mouse_delta_position().length() > 0. {
-        player.aimer = Vec2::new(mouse_position().0, mouse_position().1);
-    } else {
-        if is_key_pressed(KeyCode::Left) {
-            player.aimer = Vec2::new(0., player.pos.y - 170.);
-            player.shoot();
-        } else if is_key_pressed(KeyCode::Right) {
-            player.aimer = Vec2::new(1200., player.pos.y - 170.);
-            player.shoot();
-        }
-    }
-
     if is_key_pressed(KeyCode::Space) && is_grounded {
         is_grounded = false;
         player.vel.y = -player.jump;
