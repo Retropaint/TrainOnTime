@@ -1029,6 +1029,11 @@ pub fn shoot(game: &mut Game) {
         }
     }
 
+    // automatically reload if no ammo left
+    if game.player.ammo == 0 {
+        game.player.reload();
+    }
+
     game.camera_offset.y = 10.;
 }
 
@@ -1179,7 +1184,7 @@ pub fn get_milestone(gold_amount: u32) -> u32 {
 pub fn get_danger(heist_start_time: f64) -> u32 {
     let timestamps = vec![
         5.,  // 19:55 - bandits
-        30., // 19:00 - rangers
+        30., // 19:30 - rangers
     ];
 
     let time = get_time() - heist_start_time;
