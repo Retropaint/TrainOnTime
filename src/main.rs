@@ -589,7 +589,7 @@ pub fn gaming(game: &mut Game) {
     }
 
     show_mouse(false);
-    if !game.player.reload {
+    if !game.player.reloading {
         animate(
             &mut game.crosshair.bones,
             &mut game.crosshair.inverse_kinematics,
@@ -609,7 +609,7 @@ pub fn gaming(game: &mut Game) {
         );
         if game.player.shot_frame == 90 {
             game.player.ammo = 6;
-            game.player.reload = false;
+            game.player.reloading = false;
             game.player.anims.remove("Idle");
         }
     }

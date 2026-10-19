@@ -53,7 +53,7 @@ pub struct Player {
 
     pub shot: bool,
     pub ammo: u32,
-    pub reload: bool,
+    pub reloading: bool,
 
     // frames since Drop (S) was last pressed
     pub drop_frame: u32,
@@ -120,7 +120,7 @@ impl Player {
     }
 
     pub fn shoot(&mut self) {
-        if self.shot_frame < 30 || !self.has_control() || self.reload {
+        if self.shot_frame < 30 || !self.has_control() || self.reloading {
             return;
         }
         if self.ammo == 0 {
@@ -138,11 +138,11 @@ impl Player {
     }
 
     pub fn reload(&mut self) {
-        if self.ammo == 6 {
+        if self.ammo == 6 || self.reloading {
             return;
         }
         self.shot_frame = 0;
-        self.reload = true;
+        self.reloading = true;
         self.anims.remove("Reloading");
         self.anims.new(Anim::new("Reloading", 0, false));
     }
@@ -265,7 +265,7 @@ pub fn player_controller(camera: &Vec2, player: &mut Player, platforms: &Vec<Pla
     player.anims.prioritize("Reloading");
     animation_controller(&mut player.armature, &mut player.anims.anims);
 
-    if player.life > 0 && !player.reload {
+    if player.life > 0 && !player.reloading {
         // head follows mouse
         let dir = if player.facing_right { 1. } else { -1. };
         let real_pos = Vec2::new(player.pos.x - camera.x, player.pos.y - camera.y);
