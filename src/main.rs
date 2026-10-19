@@ -92,7 +92,7 @@ pub struct Gold {
     id: usize,
     pos: Vec2,
     vel: Vec2,
-    pickup_frame: u32,
+    picked_up: bool,
 }
 
 #[derive(Default)]
@@ -144,6 +144,8 @@ pub struct Game {
     gold_data: Vec<GoldData>,
     gold_amount: u32,
     gold_amount_ui: u32,
+    gold_streak: u32,
+    gold_last_pos: Vec2,
     font: Font,
     background: Background,
     bullet_tex: Option<Texture2D>,
@@ -541,6 +543,8 @@ pub fn gaming(game: &mut Game) {
     gold_controller(
         &mut game.gold,
         &game.gold_data,
+        &mut game.gold_streak,
+        &mut game.gold_last_pos,
         &mut game.player,
         &game.camera,
         &mut game.gold_amount,
@@ -567,7 +571,13 @@ pub fn gaming(game: &mut Game) {
     // player controller
     player::player_controller(&game.camera, &mut game.player, &game.platforms);
 
-    taken_gold_controller(&mut game.gold, &game.gold_data, &game.camera, &game.font);
+    taken_gold_controller(
+        &mut game.gold_last_pos,
+        game.last_gold_frame,
+        &mut game.gold_streak,
+        &game.camera,
+        &game.font,
+    );
 
     // make camera follow player
     camera(game);
@@ -808,6 +818,8 @@ pub fn text_params(font: &Font, font_size: u16, color: Color) -> TextParams {
 pub fn gold_controller(
     golds: &mut Vec<Gold>,
     gold_data: &Vec<GoldData>,
+    streak: &mut u32,
+    last_pos: &mut Vec2,
     player: &mut Player,
     camera: &Vec2,
     amount: &mut u32,
@@ -815,14 +827,14 @@ pub fn gold_controller(
     last_gold_frame: &mut u32,
     cheats: &Cheats,
 ) {
-    golds.retain(|gold| gold.pickup_frame < 120 && (gold.pos.x - player.pos.x).abs() < 2000.);
+    golds.retain(|gold| !gold.picked_up && (gold.pos.x - player.pos.x).abs() < 2000.);
 
     for g in 0..golds.len() {
         let gold = &mut golds[g];
         let data = &gold_data[gold.id];
         let pos = gold.pos - *camera;
 
-        if gold.pickup_frame < 1 {
+        if !gold.picked_up {
             // render gold
             let params = DrawTextureParams {
                 dest_size: Some(data.texture.as_ref().unwrap().size() * data.scale),
@@ -835,14 +847,16 @@ pub fn gold_controller(
             // check if player is touching it
             let rect = Rect::new(gold.pos.x, gold.pos.y, 40., 40.);
             if rect.intersect(player.rect) != None {
-                *amount += data.value;
+                gold.picked_up = true;
                 play_snd(&data.snd.as_ref().unwrap(), false, 0.025);
-                gold.pickup_frame = 1;
-                *last_gold_frame = 0;
-
-                // this is hat - give player +1 life
                 if gold.id == 2 {
+                    // this is hat - give player +1 life
                     player.life += 1;
+                } else {
+                    *last_gold_frame = 0;
+                    *last_pos = gold.pos;
+                    *streak += data.value;
+                    *amount += data.value;
                 }
             }
             if cheats.debug.active {
@@ -866,29 +880,26 @@ pub fn gold_controller(
 }
 
 pub fn taken_gold_controller(
-    golds: &mut Vec<Gold>,
-    gold_data: &Vec<GoldData>,
+    last_pos: &mut Vec2,
+    last_gold_frame: u32,
+    streak: &mut u32,
     camera: &Vec2,
     font: &Font,
 ) {
-    for g in 0..golds.len() {
-        let gold = &mut golds[g];
-        let data = &gold_data[gold.id];
-        let pos = gold.pos - *camera;
-
-        if gold.pickup_frame < 1 || data.value == 0 {
-            continue;
-        }
-
-        let opacity = (gold.pickup_frame as f32 / 120.).min(1.);
-        gold.pos.y -= 1.;
-        let str = format!("+{}", data.value);
-        let col = Color::new(1., 0.9, 0., 1. - opacity);
-        let glow = (gold.pickup_frame as f32 / 30.).min(1.);
-        let out_col = Color::new(1. - glow, 0.9 - glow, 0., 1. - opacity);
-        text(&str, pos.x, pos.y, 30, col, out_col, &font);
-        gold.pickup_frame += 1;
+    if last_gold_frame > 120 {
+        // reset gold streak
+        *streak = 0;
+        return;
     }
+
+    let opacity = (last_gold_frame as f32 / 120.).min(1.);
+    last_pos.y -= 1.;
+    let str = format!("+{}", streak);
+    let col = Color::new(1., 0.9, 0., 1. - opacity);
+    let glow = (last_gold_frame as f32 / 30.).min(1.);
+    let out_col = Color::new(1. - glow, 0.9 - glow, 0., 1. - opacity);
+    let pos = *last_pos - *camera;
+    text(&str, pos.x, pos.y, 30, col, out_col, &font);
 }
 
 pub fn camera(game: &mut Game) {
