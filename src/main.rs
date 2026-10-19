@@ -836,7 +836,7 @@ pub fn gold_controller(
             let rect = Rect::new(gold.pos.x, gold.pos.y, 40., 40.);
             if rect.intersect(player.rect) != None {
                 *amount += data.value;
-                play_snd(&data.snd.as_ref().unwrap(), false, 0.1);
+                play_snd(&data.snd.as_ref().unwrap(), false, 0.025);
                 gold.pickup_frame = 1;
                 *last_gold_frame = 0;
 
@@ -1018,7 +1018,7 @@ pub fn shoot(game: &mut Game) {
         }
     }
 
-    game.camera_offset.y = -5.;
+    game.camera_offset.y = -10.;
 }
 
 fn line_rect_inter(start: Vec2, end: Vec2, rect: Rect) -> bool {
