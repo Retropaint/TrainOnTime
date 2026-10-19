@@ -51,7 +51,7 @@ pub async fn load_train(train: &mut Train) {
 pub fn generate_train(game: &mut Game) {
     macro_rules! generate {
         ($idx:expr, $idxs:expr) => {
-            generate_cleanup(game.player.room_index, $idxs, game);
+            generate_cleanup(game.player.room_index, $idx, game);
             generate_room($idx, $idxs, game);
         };
     }
@@ -266,9 +266,10 @@ pub fn render_train_wheels(train: &mut Train, camera: &Vec2, pos: Vec2) {
     }
 }
 
-pub fn generate_cleanup(idx: i32, idxs: &Vec<i32>, game: &mut Game) {
+pub fn generate_cleanup(player_idx: i32, dir: i32, game: &mut Game) {
     // remove excess rooms from opposite side
-    let allowed = vec![idx - 2, idx - 1, idx, idx + 1, idx + 2];
+    let allowed = vec![player_idx - 1, player_idx, player_idx + 1];
+
     let rooms = &mut game.train.rooms;
     rooms.retain(|room| allowed.contains(&room.index));
 
