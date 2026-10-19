@@ -56,7 +56,7 @@ pub fn run(
             enemy.chase_player(target, IDLE, BREATH, BLINK);
         }
         enemy.move_anim_controller(TURN, RUN);
-        enemy.attack_player_check(Vec2::new(150., 125.), relative_pos, ATTACK, 90);
+        enemy.attack_player_check(Vec2::new(150., 200.), relative_pos, ATTACK, 90);
     } else {
         // attacking player
         let anims = &enemy.anims.anims;
@@ -74,6 +74,11 @@ pub fn run(
                 let left = if enemy.facing_right { 1. } else { -1. };
                 enemy.vel.x = 12. * left;
                 enemy.vel.y = -5.;
+
+                // jump if player is above
+                if relative_pos.y.abs() > 0. {
+                    enemy.vel.y = -8.;
+                }
             }
 
             go_to_zero(&mut enemy.vel.x, 0.2);
@@ -88,14 +93,9 @@ pub fn run(
             }
 
             if cheats.debug.active && enemy.attack_frame > active_frame {
-                draw_rectangle_lines(
-                    attack_rect.x - camera.x,
-                    attack_rect.y - camera.y,
-                    attack_rect.w,
-                    attack_rect.h,
-                    5.,
-                    Color::new(1., 0., 0., 1.),
-                );
+                let col = Color::new(1., 0., 0., 1.);
+                let pos = attack_rect.point() - *camera;
+                draw_rectangle_lines(pos.x, pos.y, attack_rect.w, attack_rect.h, 5., col);
             }
         }
     }
