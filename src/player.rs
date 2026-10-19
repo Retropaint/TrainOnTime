@@ -152,7 +152,7 @@ pub fn player_controller(camera: &Vec2, player: &mut Player, platforms: &Vec<Pla
     let scale = 0.25;
 
     let ground_y = if let Some(y) =
-        is_on_floor(player.rect, platforms, &player.vel, player.drop_frame < 30)
+        is_on_floor(player.rect, platforms, &player.vel, player.drop_frame < 30, 1.1)
         && player.vel.y >= -1.
     {
         y

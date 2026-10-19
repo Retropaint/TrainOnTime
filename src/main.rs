@@ -852,7 +852,7 @@ pub fn gold_controller(
 
             // gravity
             let ground_offset = 40.;
-            if let Some(y) = is_on_floor(rect, platforms, &gold.vel, false) {
+            if let Some(y) = is_on_floor(rect, platforms, &gold.vel, false, 1.5) {
                 gold.vel = Vec2::new(0., 0.);
                 gold.pos.y = y - ground_offset;
             } else {
@@ -1083,6 +1083,7 @@ pub fn is_on_floor(
     platforms: &Vec<Platform>,
     vel: &Vec2,
     dropping: bool,
+    leniency: f32,
 ) -> Option<f32> {
     for p in 0..platforms.len() {
         let platform = &platforms[p];
@@ -1092,7 +1093,7 @@ pub fn is_on_floor(
         }
 
         // rect must be higher than platform to be eligible (with some leeway)
-        let high_enough = rect.y + rect.h / 1.1 < platform.rect.y;
+        let high_enough = rect.y + rect.h / leniency < platform.rect.y;
 
         if rect.intersect(platforms[p].rect) != None && high_enough {
             if p == 0 || vel.y >= 0. {
