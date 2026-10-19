@@ -52,19 +52,7 @@ pub fn generate_train(game: &mut Game) {
     macro_rules! generate {
         ($idx:expr, $idxs:expr) => {
             generate_cleanup(game.player.room_index, $idxs, game);
-            generate_room(
-                $idx,
-                $idxs,
-                &mut game.train.rooms,
-                &game.train.room_arm,
-                &mut game.gold,
-                &mut game.platforms,
-                &mut game.enemies,
-                &mut game.enemy_data,
-                game.current_milestone,
-                game.heist_start_time,
-                &game.cheats,
-            );
+            generate_room($idx, $idxs, game);
         };
     }
 
@@ -111,26 +99,14 @@ pub fn generate_train(game: &mut Game) {
     }
 }
 
-pub fn generate_room(
-    inc: i32,
-    idxs: &Vec<i32>,
-    rooms: &mut Vec<train::TrainRoom>,
-    room_arm: &Armature,
-    gold: &mut Vec<Gold>,
-    platforms: &mut Vec<Platform>,
-    enemies: &mut Vec<Enemy>,
-    enemy_data: &mut Vec<Enemy>,
-    milestone: u32,
-    heist_start_time: f64,
-    cheats: &Cheats,
-) {
+pub fn generate_room(inc: i32, idxs: &Vec<i32>, game: &mut Game) {
     let mut index: i32 = *idxs.last().unwrap();
     while idxs.contains(&index) {
         index += inc;
     }
     let armature = Armature {
-        bones: room_arm.bones.clone(),
-        visuals: room_arm.visuals.clone(),
+        bones: game.train.room_arm.bones.clone(),
+        visuals: game.train.room_arm.visuals.clone(),
         ..Default::default()
     };
     let mut new_room = train::TrainRoom {
@@ -156,7 +132,7 @@ pub fn generate_room(
     // some milestones don't have an associated group; if so,
     // spawn last group with actual rooms.
     // eg; if milestone 2 doesn't rooms but milestone 1 does, spawn milestone 1 rooms
-    let mut group_to_spawn = milestone as usize;
+    let mut group_to_spawn = game.current_milestone as usize;
     while room_groups[group_to_spawn].len() == 0 {
         group_to_spawn -= 1;
     }
@@ -165,7 +141,7 @@ pub fn generate_room(
     let group = &room_groups[group_to_spawn];
     new_room.room_idx =
         group[(rand::gen_range(0., 1.) * (group.len() - 1) as f32).round() as usize] as u32;
-    let danger = get_danger(heist_start_time);
+    let danger = get_danger(game.heist_start_time);
     println!("{} {} {:?}", new_room.room_idx, danger, room_groups);
     for b in 0..new_room.armature.bones.len() {
         let bone = &mut new_room.armature.bones[b];
@@ -194,9 +170,9 @@ pub fn generate_room(
         let eligible = rand::gen_range(0., 1.) > 0.25;
 
         if bone.name == "Gold" && eligible {
-            let eligible_gold = if milestone >= 1 { 1. } else { 0. };
+            let eligible_gold = if game.current_milestone >= 1 { 1. } else { 0. };
             // gold spawner
-            gold.push(Gold {
+            game.gold.push(Gold {
                 id: (rand::gen_range(0., 1. as f32) * eligible_gold).round() as usize,
                 pos: Vec2::new(bone.pos.x + room_pos - 20., -bone.pos.y + 300.),
                 ..Default::default()
@@ -205,9 +181,10 @@ pub fn generate_room(
             // enemy spawner
             let eligible_enemy: f32 = if danger == 2 { 1. } else { 0. };
             let chosen = (rand::gen_range(0., 1.) * eligible_enemy).round() as usize;
-            enemies.push(enemy_data[chosen].clone().init());
-            enemies.last_mut().unwrap().pos = Vec2::new(bone.pos.x + room_pos, -bone.pos.y + 300.);
-            enemies.last_mut().unwrap().room_index = index;
+            game.enemies.push(game.enemy_data[chosen].clone().init());
+            game.enemies.last_mut().unwrap().pos =
+                Vec2::new(bone.pos.x + room_pos, -bone.pos.y + 300.);
+            game.enemies.last_mut().unwrap().room_index = index;
         } else if bone.name == "Platform" {
             // get right-side bone of this platform
             let end = new_room.armature.bones[b + 1].pos;
@@ -219,7 +196,7 @@ pub fn generate_room(
                 room_index: index,
             };
 
-            platforms.push(platform);
+            game.platforms.push(platform);
         } else if bone.name.contains("Chest") {
             // chest spawner
             let chest_type = if bone.name.contains("1") {
@@ -232,14 +209,14 @@ pub fn generate_room(
             let pos = Vec2::new(bone.pos.x + room_pos, -bone.pos.y + 300.);
             let enemy_offset = 2;
             let chosen = (rand::gen_range(0., 1.) * 0. as f32).round() as usize + enemy_offset;
-            enemies.push(enemy_data[chosen].clone().init());
-            enemies.last_mut().unwrap().pos = pos;
-            enemies.last_mut().unwrap().room_index = index;
+            game.enemies.push(game.enemy_data[chosen].clone().init());
+            game.enemies.last_mut().unwrap().pos = pos;
+            game.enemies.last_mut().unwrap().room_index = index;
         }
     }
 
-    rooms.push(new_room);
-    rooms.sort_by(|a, b| a.index.cmp(&b.index));
+    game.train.rooms.push(new_room);
+    game.train.rooms.sort_by(|a, b| a.index.cmp(&b.index));
 }
 
 pub fn render_train_rooms(train: &mut Train, camera: &Vec2, pos: Vec2) {
