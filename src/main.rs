@@ -1029,7 +1029,7 @@ pub fn shoot(game: &mut Game) {
         }
     }
 
-    game.camera_offset.y = -10.;
+    game.camera_offset.y = 10.;
 }
 
 fn line_rect_inter(start: Vec2, end: Vec2, rect: Rect) -> bool {
