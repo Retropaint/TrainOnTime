@@ -1178,8 +1178,8 @@ pub fn get_milestone(gold_amount: u32) -> u32 {
 // this makes the time limit worth caring about.
 pub fn get_danger(heist_start_time: f64) -> u32 {
     let timestamps = vec![
-        10., // 19:50 - bandits
-        60., // 19:00 - rangers
+        5.,  // 19:55 - bandits
+        30., // 19:00 - rangers
     ];
 
     let time = get_time() - heist_start_time;
