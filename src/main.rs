@@ -1092,7 +1092,7 @@ pub fn is_on_floor(
         }
 
         // rect must be higher than platform to be eligible (with some leeway)
-        let high_enough = rect.y + rect.h / 1.5 < platform.rect.y;
+        let high_enough = rect.y + rect.h / 1.1 < platform.rect.y;
 
         if rect.intersect(platforms[p].rect) != None && high_enough {
             if p == 0 || vel.y >= 0. {
