@@ -2,9 +2,14 @@ use rand::gen_range;
 
 use crate::*;
 
+#[derive(Default, Debug)]
 pub struct TrainRoom {
     pub armature: Armature,
     pub index: i32,
+
+    // the bone index that this room is associated with.
+    // used to prevent the same room spawning repeatedly.
+    pub room_idx: u32,
 }
 
 #[derive(Default)]
@@ -46,6 +51,7 @@ pub async fn load_train(train: &mut Train) {
 pub fn generate_train(game: &mut Game) {
     macro_rules! generate {
         ($idx:expr, $idxs:expr) => {
+            generate_cleanup(game.player.room_index, $idxs, game);
             generate_room(
                 $idx,
                 $idxs,
@@ -59,7 +65,6 @@ pub fn generate_train(game: &mut Game) {
                 game.heist_start_time,
                 &game.cheats,
             );
-            generate_cleanup(game.player.room_index, $idxs, game);
         };
     }
 
@@ -118,7 +123,7 @@ pub fn generate_room(
     milestone: u32,
     heist_start_time: f64,
     cheats: &Cheats,
-) -> i32 {
+) {
     let mut index: i32 = *idxs.last().unwrap();
     while idxs.contains(&index) {
         index += inc;
@@ -128,7 +133,11 @@ pub fn generate_room(
         visuals: room_arm.visuals.clone(),
         ..Default::default()
     };
-    let mut new_room = train::TrainRoom { index, armature };
+    let mut new_room = train::TrainRoom {
+        index,
+        armature,
+        ..Default::default()
+    };
 
     // get room count
     let mut room_groups: Vec<Vec<usize>> = vec![];
@@ -145,30 +154,32 @@ pub fn generate_room(
     }
 
     // some milestones don't have an associated group; if so,
-    // spawn last group with actual rooms
+    // spawn last group with actual rooms.
+    // eg; if milestone 2 doesn't rooms but milestone 1 does, spawn milestone 1 rooms
     let mut group_to_spawn = milestone as usize;
     while room_groups[group_to_spawn].len() == 0 {
         group_to_spawn -= 1;
     }
 
-    // only enable one room
+    // only enable one room (set it visible in armature)
     let group = &room_groups[group_to_spawn];
-    let idx = group[(rand::gen_range(0., 1.) * (group.len() - 1) as f32).round() as usize] as i32;
+    new_room.room_idx =
+        group[(rand::gen_range(0., 1.) * (group.len() - 1) as f32).round() as usize] as u32;
     let danger = get_danger(heist_start_time);
-    println!("{} {} {:?}", idx, danger, room_groups);
+    println!("{} {} {:?}", new_room.room_idx, danger, room_groups);
     for b in 0..new_room.armature.bones.len() {
         let bone = &mut new_room.armature.bones[b];
-        if b == idx as usize {
+        if b == new_room.room_idx as usize {
             bone.hidden = false;
             break;
         }
     }
 
     // enable elements from this room
-    for b in (idx as usize + 1)..new_room.armature.bones.len() {
+    for b in (new_room.room_idx as usize + 1)..new_room.armature.bones.len() {
         let bone = &new_room.armature.bones[b];
 
-        // entering room; stop generation
+        // this is the next room; stop generation
         if bone.parent_id == -1 {
             break;
         }
@@ -210,6 +221,7 @@ pub fn generate_room(
 
             platforms.push(platform);
         } else if bone.name.contains("Chest") {
+            // chest spawner
             let chest_type = if bone.name.contains("1") {
                 "basic"
             } else {
@@ -228,8 +240,6 @@ pub fn generate_room(
 
     rooms.push(new_room);
     rooms.sort_by(|a, b| a.index.cmp(&b.index));
-
-    index
 }
 
 pub fn render_train_rooms(train: &mut Train, camera: &Vec2, pos: Vec2) {

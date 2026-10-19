@@ -673,6 +673,7 @@ pub fn restart_game(game: &mut Game) {
     game.train.rooms = vec![train::TrainRoom {
         armature: base_armature.clone(),
         index: 0,
+        ..Default::default()
     }];
 }
 
