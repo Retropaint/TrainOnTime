@@ -189,7 +189,7 @@ pub fn player_controller(camera: &Vec2, player: &mut Player, platforms: &Vec<Pla
             go_to_zero(&mut player.vel.x, 1.);
         }
 
-        if is_key_pressed(KeyCode::S) {
+        if is_key_down(KeyCode::S) {
             player.drop_frame = 0;
         }
 
