@@ -11,7 +11,7 @@ Looney Crew had the same idea...
 
 ## Purpose
 
-This game is based on a level for a future 'big' game I have in mind (concept
+This game was based on a level for a future 'big' game I had in mind (concept
 was breaking into a train to get somewhere far). The initial motivation was
 creating a small game/demo to showcase what [SkelForm](https://skelform.org) is
 capable of (all in-game animations were made with it). Eventually it turned into
