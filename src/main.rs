@@ -24,6 +24,7 @@ mod player;
 mod ranger;
 mod train;
 
+const TRANSPARENT: Color = Color::new(0., 0., 0., 0.);
 const FADE_END: f32 = 20.;
 const MILESTONES: [(u32, &str); 3] = [
     (1000, "Gold bars!"), //
@@ -156,6 +157,7 @@ pub struct Game {
     gold_amount_ui: u32,
     gold_streak: u32,
     gold_last_pos: Vec2,
+    goal_frame: u32,
     font: Font,
     background: Background,
     bullet_tex: Option<Texture2D>,
@@ -196,6 +198,7 @@ async fn main() {
     game.font = load_ttf_font_from_bytes(include_bytes!("../assets/nandaka_western.ttf")).unwrap();
     game.last_gold_frame = 99;
     game.current_milestone = 0;
+    game.goal_frame = 999;
 
     let black = include_bytes!("../assets/black.png");
     game.state.black = Some(Texture2D::from_file_with_format(black, None));
@@ -649,7 +652,13 @@ pub fn gaming(game: &mut Game) {
     game_ui(&game);
 
     game.last_gold_frame += 1;
+    game.goal_frame += 1;
+
+    let last_milestone = game.current_milestone;
     game.current_milestone = get_milestone(game.gold_amount);
+    if last_milestone != game.current_milestone {
+        game.goal_frame = 0;
+    }
 }
 
 pub fn game_over(game: &mut Game) {
@@ -726,22 +735,35 @@ pub fn render_background(bg: &mut Background, player_vel: &Vec2) {
     }
 }
 
-pub fn text(str: &str, x: f32, y: f32, size: u16, color: Color, outline_color: Color, font: &Font) {
+pub fn text(
+    str: &str,
+    x: f32,
+    y: f32,
+    size: u16,
+    color: Color,
+    outline_color: Color,
+    font: &Font,
+) -> (Vec2, Vec2) {
     let scale = 2. * (size as f32 / 30.);
 
     // draw outline
     // (down, up, left, right)
     let params = text_params(font, size, outline_color);
-    draw_text_ex(&str, x, y + scale, params);
+    let down = draw_text_ex(&str, x, y + scale, params);
     let params = text_params(font, size, outline_color);
     draw_text_ex(&str, x, y - scale, params);
     let params = text_params(font, size, outline_color);
     draw_text_ex(&str, x - scale, y, params);
     let params = text_params(font, size, outline_color);
-    draw_text_ex(str, x + scale, y, params);
+    let right = draw_text_ex(str, x + scale, y, params);
 
     let params = text_params(font, size, color);
     draw_text_ex(str, x, y, params);
+
+    (
+        Vec2::new(x - scale, y - scale),
+        Vec2::new(right.width, down.height),
+    )
 }
 
 pub fn game_ui(game: &Game) {
@@ -759,6 +781,25 @@ pub fn game_ui(game: &Game) {
     let goal_amount = format_num(MILESTONES[get_milestone(game.gold_amount) as usize].0);
     let goal = format!("Goal: {}", goal_amount);
     text(&goal, 10., row, 30, gold_col, BLACK, &game.font);
+
+    // milestone flash
+    let milestone_flash_length = 180.;
+    if game.goal_frame < milestone_flash_length as u32 {
+        let fade = (game.goal_frame as f32 / milestone_flash_length).min(1.);
+        //let out_col = Color::new(1. - glow, 0.9 - glow, 0. - glow, 1. - fade);
+        let out_col = Color::new(0., 0., 0., 1. - fade);
+        let goal_col = Color::new(1., 0.9, 0., 1. - fade);
+        let milestone = &MILESTONES[game.current_milestone as usize - 1].1;
+
+        // draw invisible text to get dimensions
+        let ms = milestone;
+        let dims = text(ms, 300., row, 30, TRANSPARENT, TRANSPARENT, &game.font);
+        println!("{} {}", dims.0, dims.1);
+
+        // draw milestone text horizontally centered in the screen
+        let offset = screen_width() / 2. - dims.1.x / 2. - 300.;
+        text(milestone, offset, row, 30, goal_col, out_col, &game.font);
+    }
 
     row += 50.;
 
