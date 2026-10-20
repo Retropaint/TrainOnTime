@@ -25,10 +25,15 @@ mod ranger;
 mod train;
 
 const FADE_END: f32 = 20.;
-const MILESTONES: [u32; 3] = [
-    1000,  // goldbars
-    5000,  // room group 2
-    50000, // WIP
+const MILESTONES: [(u32, &str); 3] = [
+    (1000, "Gold bars!"), //
+    (5000, "Chests!"),    //
+    (50000, "Uhh..."),    //
+];
+
+const DANGER: [(f64, &str); 2] = [
+    (5., "Bandits!"),  //
+    (30., "Rangers!"), //
 ];
 
 #[derive(Default, PartialEq, Clone)]
@@ -751,7 +756,7 @@ pub fn game_ui(game: &Game) {
     row += 30.;
 
     // GOAL
-    let goal_amount = format_num(MILESTONES[get_milestone(game.gold_amount) as usize]);
+    let goal_amount = format_num(MILESTONES[get_milestone(game.gold_amount) as usize].0);
     let goal = format!("Goal: {}", goal_amount);
     text(&goal, 10., row, 30, gold_col, BLACK, &game.font);
 
@@ -1172,7 +1177,7 @@ pub fn spawn_dead_gold(
 // milestones unlock more content as more gold is accumulated.
 pub fn get_milestone(gold_amount: u32) -> u32 {
     for g in 0..MILESTONES.len() {
-        if gold_amount < MILESTONES[g] as u32 {
+        if gold_amount < MILESTONES[g].0 as u32 {
             return g as u32;
         }
     }
@@ -1182,17 +1187,11 @@ pub fn get_milestone(gold_amount: u32) -> u32 {
 // opposite of milestones - danger upgrades over time.
 // this makes the time limit worth caring about.
 pub fn get_danger(heist_start_time: f64) -> u32 {
-    let timestamps = vec![
-        5.,  // 19:55 - bandits
-        30., // 19:30 - rangers
-    ];
-
     let time = get_time() - heist_start_time;
-    for t in 0..timestamps.len() {
-        if time < timestamps[t] {
+    for t in 0..DANGER.len() {
+        if time < DANGER[t].0 {
             return t as u32;
         }
     }
-
-    timestamps.len() as u32
+    DANGER.len() as u32
 }
