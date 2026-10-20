@@ -9,7 +9,7 @@ pub struct TrainRoom {
 
     // the bone index that this room is associated with.
     // used to prevent the same room spawning repeatedly.
-    pub room_idx: u32,
+    pub bone_idx: u32,
 }
 
 #[derive(Default)]
@@ -139,20 +139,34 @@ pub fn generate_room(inc: i32, idxs: &Vec<i32>, game: &mut Game) {
 
     // only enable one room (set it visible in armature)
     let group = &room_groups[group_to_spawn];
-    new_room.room_idx =
-        group[(rand::gen_range(0., 1.) * (group.len() - 1) as f32).round() as usize] as u32;
+    let len = (group.len() - 1) as f32;
+    let bone_idx = &mut new_room.bone_idx;
+    loop {
+        *bone_idx = group[(rand::gen_range(0., 1.) * len).round() as usize] as u32;
+        if game.train.rooms.len() < 3 {
+            break;
+        }
+
+        // keep generating room until it's not the same bone_idx as the one before it
+        let is_next = inc == 1 && *bone_idx == game.train.rooms.last().unwrap().bone_idx;
+        let is_prev = inc == -1 && *bone_idx == game.train.rooms[0].bone_idx;
+        if !is_next && !is_prev {
+            break;
+        }
+    }
+
     let danger = get_danger(game.heist_start_time);
-    println!("{} {} {:?}", new_room.room_idx, danger, room_groups);
+    println!("{} {} {:?}", new_room.bone_idx, danger, room_groups);
     for b in 0..new_room.armature.bones.len() {
         let bone = &mut new_room.armature.bones[b];
-        if b == new_room.room_idx as usize {
+        if b == new_room.bone_idx as usize {
             bone.hidden = false;
             break;
         }
     }
 
     // enable elements from this room
-    for b in (new_room.room_idx as usize + 1)..new_room.armature.bones.len() {
+    for b in (new_room.bone_idx as usize + 1)..new_room.armature.bones.len() {
         let bone = &new_room.armature.bones[b];
 
         // this is the next room; stop generation
