@@ -689,6 +689,7 @@ pub fn restart_game(game: &mut Game) {
     game.heist_start_time = -1.;
     game.gold_amount = 0;
     game.gold_amount_ui = 0;
+    game.goal_frame = 999;
     game.enemies = vec![];
     game.gold = vec![];
     game.player.init();
