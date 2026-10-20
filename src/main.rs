@@ -25,6 +25,11 @@ mod ranger;
 mod train;
 
 const FADE_END: f32 = 20.;
+const MILESTONES: [u32; 3] = [
+    1000,  // goldbars
+    5000,  // room group 2
+    50000, // WIP
+];
 
 #[derive(Default, PartialEq, Clone)]
 pub enum GameStates {
@@ -746,8 +751,9 @@ pub fn game_ui(game: &Game) {
     row += 30.;
 
     // GOAL
-    let gold = format!("Goal: {}", format_num(1000000));
-    text(&gold, 10., row, 30, gold_col, BLACK, &game.font);
+    let goal_amount = format_num(MILESTONES[get_milestone(game.gold_amount) as usize]);
+    let goal = format!("Goal: {}", goal_amount);
+    text(&goal, 10., row, 30, gold_col, BLACK, &game.font);
 
     row += 50.;
 
@@ -894,7 +900,7 @@ pub fn taken_gold_controller(
 
     let opacity = (last_gold_frame as f32 / 120.).min(1.);
     last_pos.y -= 1.;
-    let str = format!("+{}", streak);
+    let str = format!("${}", streak);
     let col = Color::new(1., 0.9, 0., 1. - opacity);
     let glow = (last_gold_frame as f32 / 30.).min(1.);
     let out_col = Color::new(1. - glow, 0.9 - glow, 0., 1. - opacity);
@@ -1165,18 +1171,12 @@ pub fn spawn_dead_gold(
 
 // milestones unlock more content as more gold is accumulated.
 pub fn get_milestone(gold_amount: u32) -> u32 {
-    let amounts = vec![
-        1000, // goldbars
-        5000, // room group 2
-    ];
-
-    for g in 0..amounts.len() {
-        if gold_amount < amounts[g] as u32 {
+    for g in 0..MILESTONES.len() {
+        if gold_amount < MILESTONES[g] as u32 {
             return g as u32;
         }
     }
-
-    amounts.len() as u32
+    MILESTONES.len() as u32
 }
 
 // opposite of milestones - danger upgrades over time.
