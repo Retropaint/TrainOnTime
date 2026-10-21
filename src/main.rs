@@ -582,7 +582,7 @@ pub fn gaming(game: &mut Game) {
     }
 
     // player controller
-    player::player_controller(&game.camera, &mut game.player, &game.platforms);
+    player::player_controller(&game.camera, &mut game.player, &game.platforms, true);
 
     taken_gold_controller(
         &mut game.gold_last_pos,
@@ -650,6 +650,7 @@ pub fn gaming(game: &mut Game) {
 
     // UI
     game_ui(&game);
+    mobile_controls(&mut game.player, &game.font);
 
     game.last_gold_frame += 1;
     game.goal_frame += 1;
@@ -840,6 +841,51 @@ pub fn game_ui(game: &Game) {
         let col = Color::from_rgba(85, 53, 28, 150);
         draw_texture_ex(img, hat_pos.x, hat_pos.y, col, params);
     }
+}
+
+pub fn mobile_controls(player: &mut Player, font: &Font) {
+    player.on_mobile_ui = false;
+
+    let window = Vec2::new(screen_width().next_down(), screen_height().next_down());
+    let window_ui = window + 50.;
+    root_ui().group(123, window_ui, |ui| {
+        let right = text_button("Right", 10., window.y - 50., 40, YELLOW, font, ui);
+        if right.1 {
+            player.moving_dir = 1;
+        }
+
+        let left_pos = Vec2::new(window.x - 150., window.y - 50.);
+        let left = text_button("Left", left_pos.x, left_pos.y, 40, YELLOW, font, ui);
+        if left.1 {
+            player.moving_dir = 2;
+        }
+
+        // reset moving_dir if neither movements are pressed
+        let md = &mut player.moving_dir;
+        *md = if !right.1 && !left.1 { 0 } else { *md };
+
+        let jump_right = text_button("Jump", 10., window.y - 150., 40, YELLOW, font, ui);
+        if jump_right.1 {
+            player.moving_dir = 1;
+            player.jumping = true;
+        }
+
+        let jl_pos = Vec2::new(window.x - 150., window.y - 150.);
+        let jump_left = text_button("Jump", jl_pos.x, jl_pos.y, 40, YELLOW, font, ui);
+        if jump_left.1 {
+            player.moving_dir = 2;
+            player.jumping = true;
+        }
+
+        // reset jumping if neither jumps are pressed
+        player.jumping = if !jump_right.1 && !jump_left.1 {
+            false
+        } else {
+            player.jumping
+        };
+
+        player.on_mobile_ui = right.1 || left.1 || jump_right.1 || jump_left.1;
+    });
 }
 
 // https://stackoverflow.com/a/67834588

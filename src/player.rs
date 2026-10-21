@@ -19,6 +19,7 @@ const JUMP: &str = "Jumping";
 const SHOOT: &str = "Shooting";
 const HURT: &str = "Hurt";
 const DEAD: &str = "Dead";
+const RELOAD: &str = "Reloading";
 
 #[derive(Default)]
 pub struct Player {
@@ -32,6 +33,8 @@ pub struct Player {
     pub shot_frame: u32,
     pub room_index: i32,
     pub life: u32,
+    pub moving_dir: i32,
+    pub jumping: bool,
 
     // where the player aims
     pub aimer: Vec2,
@@ -57,6 +60,10 @@ pub struct Player {
 
     // frames since Drop (S) was last pressed
     pub drop_frame: u32,
+
+    // if a UI element was touched, it won't trigger a shot.
+    // tracked here instead of Game since only it's only relevant to player.
+    pub on_mobile_ui: bool,
 }
 
 impl Player {
@@ -146,9 +153,24 @@ impl Player {
         self.anims.remove("Reloading");
         self.anims.new(Anim::new("Reloading", 0, false));
     }
+
+    pub fn move_left(&mut self) {
+        self.vel.x = self.max_speed.min(self.vel.x + self.accel);
+        self.facing_right = true;
+    }
+
+    pub fn move_right(&mut self) {
+        self.vel.x = (-self.max_speed).max(self.vel.x - self.accel);
+        self.facing_right = false;
+    }
 }
 
-pub fn player_controller(camera: &Vec2, player: &mut Player, platforms: &Vec<Platform>) {
+pub fn player_controller(
+    camera: &Vec2,
+    player: &mut Player,
+    platforms: &Vec<Platform>,
+    is_mobile: bool,
+) {
     let scale = 0.25;
 
     let ground_y = if let Some(y) = is_on_floor(
@@ -166,10 +188,21 @@ pub fn player_controller(camera: &Vec2, player: &mut Player, platforms: &Vec<Pla
     let mut is_grounded = ground_y != -1.;
     player.aimer = Vec2::new(mouse_position().0, mouse_position().1);
 
-    if is_key_pressed(KeyCode::Space) && is_grounded {
+    if !is_mobile {
+        if is_key_down(KeyCode::D) {
+            player.moving_dir = 1;
+        } else if is_key_down(KeyCode::A) {
+            player.moving_dir = 2;
+        } else {
+            player.moving_dir = 0;
+        }
+        player.jumping = is_key_pressed(KeyCode::Space);
+    }
+
+    if player.jumping && is_grounded {
         is_grounded = false;
         player.vel.y = -player.jump;
-        player.anims.clear_except(vec!["Reloading".to_string()]);
+        player.anims.clear_except(vec![RELOAD]);
     }
 
     if player.life <= 0 {
@@ -179,10 +212,10 @@ pub fn player_controller(camera: &Vec2, player: &mut Player, platforms: &Vec<Pla
 
     if player.has_control() {
         player.anims.remove(HURT);
-        if is_key_down(KeyCode::D) {
+        if player.moving_dir == 1 {
             player.vel.x = player.max_speed.min(player.vel.x + player.accel);
             player.facing_right = true;
-        } else if is_key_down(KeyCode::A) {
+        } else if player.moving_dir == 2 {
             player.vel.x = (-player.max_speed).max(player.vel.x - player.accel);
             player.facing_right = false;
         } else {
@@ -220,27 +253,27 @@ pub fn player_controller(camera: &Vec2, player: &mut Player, platforms: &Vec<Pla
         player.pos.y = ground_y;
 
         if player.has_control() {
-            if is_key_pressed(KeyCode::D) || is_key_pressed(KeyCode::A) {
-                player.anims.clear_except(vec!["Reloading".to_string()]);
-            } else if is_key_released(KeyCode::D) || is_key_released(KeyCode::A) {
-                player.anims.clear_except(vec!["Reloading".to_string()]);
-            }
-
-            if is_key_down(KeyCode::D) {
+            if player.moving_dir == 1 {
+                player.anims.clear_except(vec![RELOAD, RUN, TURN, SHOOT]);
                 if player.vel.x < 0. {
+                    player.anims.remove(RUN);
                     player.anims.new(Anim::new(TURN, 20, true));
                 } else {
                     player.anims.remove(TURN);
                     player.anims.new(Anim::new(RUN, 10, true));
                 }
-            } else if is_key_down(KeyCode::A) {
+            } else if player.moving_dir == 2 {
+                player.anims.clear_except(vec![RELOAD, RUN, TURN, SHOOT]);
                 if player.vel.x > 0. {
+                    player.anims.remove(RUN);
                     player.anims.new(Anim::new(TURN, 20, false));
                 } else {
                     player.anims.remove(TURN);
                     player.anims.new(Anim::new(RUN, 10, true));
                 }
             } else {
+                let exceptions = vec![RELOAD, IDLE, BREATH, BLINK, SQUASH, SHOOT];
+                player.anims.clear_except(exceptions);
                 player.anims.new(Anim::new(IDLE, 10, true));
                 player.anims.new(Anim::new(BREATH, 0, true));
                 player.anims.new(Anim::new(BLINK, 0, true));
@@ -253,7 +286,9 @@ pub fn player_controller(camera: &Vec2, player: &mut Player, platforms: &Vec<Pla
     }
     player.pos += player.vel;
 
-    if is_mouse_button_pressed(MouseButton::Left) && player.shot_frame > 20 {
+    let base_shot = is_mouse_button_pressed(MouseButton::Left) && player.shot_frame > 20;
+    let actually_shot = (base_shot && !is_mobile) || (base_shot && !player.on_mobile_ui);
+    if actually_shot {
         player.shoot();
     }
 
@@ -263,6 +298,7 @@ pub fn player_controller(camera: &Vec2, player: &mut Player, platforms: &Vec<Pla
     }
 
     player.anims.prioritize("Reloading");
+    player.anims.debug();
     animation_controller(&mut player.armature, &mut player.anims.anims);
 
     if player.life > 0 && !player.reloading {

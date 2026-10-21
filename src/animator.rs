@@ -54,8 +54,14 @@ impl Anims {
         self.anims = vec![];
     }
 
-    pub fn clear_except(self: &mut Self, exceptions: Vec<String>) {
-        self.anims.retain(|anim| exceptions.contains(&anim.name));
+    pub fn clear_except(self: &mut Self, exceptions: Vec<&str>) {
+        self.anims.retain(|anim| {
+            exceptions
+                .iter()
+                .map(|e| e.to_string())
+                .collect::<Vec<String>>()
+                .contains(&anim.name)
+        });
     }
 
     pub fn debug(self: &Self) {
