@@ -410,18 +410,9 @@ pub fn window_size() {
     set_window_size(1280, 600);
 }
 
-pub fn text_button(
-    str: &str,
-    x: f32,
-    y: f32,
-    scale: u16,
-    color: Color,
-    font: &Font,
-    point: Option<Vec2>,
-    ui: &mut Ui,
-) -> Rect {
+pub fn text_button(str: &str, x: f32, y: f32, scale: u16, color: Color, font: &Font) -> Rect {
     let rect = Rect::new(x, y, str.len() as f32 * scale as f32 / 2., 60.);
-    let contains = rect.contains(point.unwrap_or_default());
+    let contains = rect.contains(mouse_pos());
     let mut out_col = BLACK;
     if contains {
         out_col = Color::new(color.r / 2., color.g / 2., color.b / 2., 1.);
@@ -467,16 +458,7 @@ pub fn main_menu(game: &mut Game) {
         ui.style_builder().text_color(BLACK);
         let pos = Vec2::new(window.x / 2. + 50., 200.);
         let color = Color::new(1., 0.9, 0., 1.);
-        let button = text_button(
-            "Hop in!",
-            pos.x,
-            pos.y,
-            60,
-            color,
-            &game.font,
-            Some(mouse_pos()),
-            ui,
-        );
+        let button = text_button("Hop in!", pos.x, pos.y, 60, color, &game.font);
         let state = button_state(button);
         if state.1 {
             set_mouse_cursor(miniquad::CursorIcon::Pointer);
@@ -863,14 +845,14 @@ pub fn mobile_controls(player: &mut Player, font: &Font) {
         player.moving_dir = 0;
         player.on_mobile_ui = false;
 
-        let right = text_button("Right", 10., window.y - 50., 40, YELLOW, font, None, ui);
+        let right = text_button("Right", 10., window.y - 50., 40, YELLOW, font);
         if button_state(right).1 {
             player.moving_dir = 1;
             player.on_mobile_ui = true;
         }
 
         let left_pos = Vec2::new(window.x - 150., window.y - 50.);
-        let left = text_button("Left", left_pos.x, left_pos.y, 40, YELLOW, font, None, ui);
+        let left = text_button("Left", left_pos.x, left_pos.y, 40, YELLOW, font);
         if button_state(left).1 {
             player.moving_dir = 2;
             player.on_mobile_ui = true;
@@ -878,7 +860,7 @@ pub fn mobile_controls(player: &mut Player, font: &Font) {
 
         player.jumping = false;
 
-        let jump_right = text_button("Jump", 10., window.y - 150., 40, YELLOW, font, None, ui);
+        let jump_right = text_button("Jump", 10., window.y - 150., 40, YELLOW, font);
         if button_state(jump_right).1 {
             player.moving_dir = 1;
             player.jumping = true;
@@ -886,7 +868,7 @@ pub fn mobile_controls(player: &mut Player, font: &Font) {
         }
 
         let jl_pos = Vec2::new(window.x - 150., window.y - 150.);
-        let jump_left = text_button("Jump", jl_pos.x, jl_pos.y, 40, YELLOW, font, None, ui);
+        let jump_left = text_button("Jump", jl_pos.x, jl_pos.y, 40, YELLOW, font);
         if button_state(jump_left).1 {
             player.moving_dir = 2;
             player.jumping = true;
