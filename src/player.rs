@@ -64,6 +64,7 @@ pub struct Player {
     // if a UI element was touched, it won't trigger a shot.
     // tracked here instead of Game since only it's only relevant to player.
     pub on_mobile_ui: bool,
+    pub aiming_touch_id: i32,
 }
 
 impl Player {
@@ -108,6 +109,7 @@ impl Player {
         self.hurt_frame = 999;
 
         self.drop_frame = 999;
+        self.aiming_touch_id = -1;
     }
 
     pub async fn init_async(&mut self) {
@@ -186,9 +188,9 @@ pub fn player_controller(
         -1.
     };
     let mut is_grounded = ground_y != -1.;
-    player.aimer = Vec2::new(mouse_position().0, mouse_position().1);
 
     if !is_mobile {
+        player.aimer = Vec2::new(mouse_position().0, mouse_position().1);
         if is_key_down(KeyCode::D) {
             player.moving_dir = 1;
         } else if is_key_down(KeyCode::A) {

@@ -166,6 +166,7 @@ pub struct Game {
     crosshair_tex: Vec<Texture2D>,
     platforms: Vec<Platform>,
     hat_img: Option<Texture2D>,
+    is_mobile: bool,
 
     // see `get_milestone()` for more
     current_milestone: u32,
@@ -248,6 +249,11 @@ async fn main() {
             }
             GameStates::Game => gaming(&mut game),
             GameStates::Reset => {}
+        }
+
+        // set to mobile mode if touches are detected
+        if touches().len() > 0 {
+            game.is_mobile = true;
         }
 
         cheats(&mut game);
@@ -575,7 +581,12 @@ pub fn gaming(game: &mut Game) {
     }
 
     // player controller
-    player::player_controller(&game.camera, &mut game.player, &game.platforms, true);
+    player::player_controller(
+        &game.camera,
+        &mut game.player,
+        &game.platforms,
+        game.is_mobile,
+    );
 
     taken_gold_controller(
         &mut game.gold_last_pos,
@@ -845,16 +856,16 @@ pub fn mobile_controls(player: &mut Player, font: &Font) {
         player.moving_dir = 0;
         player.on_mobile_ui = false;
 
-        let right = text_button("Right", 10., window.y - 50., 40, YELLOW, font);
+        let right = text_button("Left", 10., window.y - 50., 40, YELLOW, font);
         if button_state(right).1 {
-            player.moving_dir = 1;
+            player.moving_dir = 2;
             player.on_mobile_ui = true;
         }
 
-        let left_pos = Vec2::new(window.x - 150., window.y - 50.);
-        let left = text_button("Left", left_pos.x, left_pos.y, 40, YELLOW, font);
+        let left_pos = Vec2::new(150., window.y - 50.);
+        let left = text_button("Right", left_pos.x, left_pos.y, 40, YELLOW, font);
         if button_state(left).1 {
-            player.moving_dir = 2;
+            player.moving_dir = 1;
             player.on_mobile_ui = true;
         }
 
@@ -867,12 +878,39 @@ pub fn mobile_controls(player: &mut Player, font: &Font) {
             player.on_mobile_ui = true;
         }
 
-        let jl_pos = Vec2::new(window.x - 150., window.y - 150.);
-        let jump_left = text_button("Jump", jl_pos.x, jl_pos.y, 40, YELLOW, font);
-        if button_state(jump_left).1 {
-            player.moving_dir = 2;
-            player.jumping = true;
-            player.on_mobile_ui = true;
+        // virtual joystick (shooting)
+        let joy_circle = Circle::new(window.x - 200., window.y - 200., 100.);
+        draw_circle_lines(joy_circle.x, joy_circle.y, 100., 2., WHITE);
+
+        // stick
+        for touch in touches() {
+            if joy_circle.contains(&touch.position) {
+                player.aiming_touch_id = touch.id as i32;
+                break;
+            }
+        }
+
+        // check if finger is still there
+        if player.aiming_touch_id != -1 {
+            let id = player.aiming_touch_id as u64;
+            if touches().iter().find(|touch| touch.id == id).is_none() {
+                player.aiming_touch_id = -1;
+            }
+        }
+
+        if player.aiming_touch_id != -1 {
+            // stick follows finger, and player aims accordingly
+            let touch_pos = touches()
+                .iter()
+                .find(|touch| touch.id == player.aiming_touch_id as u64)
+                .unwrap()
+                .position;
+            draw_circle_lines(touch_pos.x, touch_pos.y, 20., 2., ORANGE);
+            let diff = touch_pos - (Vec2::new(joy_circle.x - 100., joy_circle.y - 100.));
+            player.aimer = window / 2. + diff;
+        } else {
+            // idle stick
+            draw_circle_lines(joy_circle.x, joy_circle.y, 20., 2., ORANGE);
         }
     });
 }
