@@ -298,7 +298,6 @@ pub fn player_controller(
     }
 
     player.anims.prioritize("Reloading");
-    player.anims.debug();
     animation_controller(&mut player.armature, &mut player.anims.anims);
 
     if player.life > 0 && !player.reloading {

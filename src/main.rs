@@ -416,17 +416,18 @@ pub fn text_button(
     scale: u16,
     color: Color,
     font: &Font,
+    point: Option<Vec2>,
     ui: &mut Ui,
-) -> (bool, bool) {
+) -> (bool, bool, Rect) {
     let rect = Rect::new(x, y, str.len() as f32 * scale as f32 / 2., 60.);
-    let contains = rect.contains(Vec2::new(mouse_position().0, mouse_position().1));
+    let contains = rect.contains(point.unwrap_or_default());
     let button = ui.button(Vec2::new(x, y), str);
     let mut out_col = BLACK;
     if contains {
         out_col = Color::new(color.r / 2., color.g / 2., color.b / 2., 1.);
     }
     text(str, x, y + scale as f32, scale, color, out_col, &font);
-    (button, contains)
+    (button, contains, rect)
 }
 
 pub fn main_menu(game: &mut Game) {
@@ -466,7 +467,16 @@ pub fn main_menu(game: &mut Game) {
         ui.style_builder().text_color(BLACK);
         let pos = Vec2::new(window.x / 2. + 50., 200.);
         let color = Color::new(1., 0.9, 0., 1.);
-        let button = text_button("Hop in!", pos.x, pos.y, 60, color, &game.font, ui);
+        let button = text_button(
+            "Hop in!",
+            pos.x,
+            pos.y,
+            60,
+            color,
+            &game.font,
+            Some(mouse_pos()),
+            ui,
+        );
         if button.1 {
             set_mouse_cursor(miniquad::CursorIcon::Pointer);
         }
@@ -582,7 +592,7 @@ pub fn gaming(game: &mut Game) {
     }
 
     // player controller
-    player::player_controller(&game.camera, &mut game.player, &game.platforms, true);
+    player::player_controller(&game.camera, &mut game.player, &game.platforms, false);
 
     taken_gold_controller(
         &mut game.gold_last_pos,
@@ -849,13 +859,13 @@ pub fn mobile_controls(player: &mut Player, font: &Font) {
     let window = Vec2::new(screen_width().next_down(), screen_height().next_down());
     let window_ui = window + 50.;
     root_ui().group(123, window_ui, |ui| {
-        let right = text_button("Right", 10., window.y - 50., 40, YELLOW, font, ui);
+        let right = text_button("Right", 10., window.y - 50., 40, YELLOW, font, None, ui);
         if right.1 {
             player.moving_dir = 1;
         }
 
         let left_pos = Vec2::new(window.x - 150., window.y - 50.);
-        let left = text_button("Left", left_pos.x, left_pos.y, 40, YELLOW, font, ui);
+        let left = text_button("Left", left_pos.x, left_pos.y, 40, YELLOW, font, None, ui);
         if left.1 {
             player.moving_dir = 2;
         }
@@ -864,14 +874,14 @@ pub fn mobile_controls(player: &mut Player, font: &Font) {
         let md = &mut player.moving_dir;
         *md = if !right.1 && !left.1 { 0 } else { *md };
 
-        let jump_right = text_button("Jump", 10., window.y - 150., 40, YELLOW, font, ui);
+        let jump_right = text_button("Jump", 10., window.y - 150., 40, YELLOW, font, None, ui);
         if jump_right.1 {
             player.moving_dir = 1;
             player.jumping = true;
         }
 
         let jl_pos = Vec2::new(window.x - 150., window.y - 150.);
-        let jump_left = text_button("Jump", jl_pos.x, jl_pos.y, 40, YELLOW, font, ui);
+        let jump_left = text_button("Jump", jl_pos.x, jl_pos.y, 40, YELLOW, font, None, ui);
         if jump_left.1 {
             player.moving_dir = 2;
             player.jumping = true;
@@ -1282,4 +1292,8 @@ pub fn get_danger(heist_start_time: f64) -> u32 {
         }
     }
     DANGER.len() as u32
+}
+
+pub fn mouse_pos() -> Vec2 {
+    Vec2::new(mouse_position().0, mouse_position().1)
 }
