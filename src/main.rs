@@ -606,47 +606,6 @@ pub fn gaming(game: &mut Game) {
     }
 
     show_mouse(false);
-    if !game.player.reloading {
-        animate(
-            &mut game.crosshair.bones,
-            &mut game.crosshair.inverse_kinematics,
-            &mut game.crosshair.visuals,
-            &vec![&game.crosshair.animations[6 - game.player.ammo as usize]],
-            &vec![game.player.shot_frame],
-            &vec![0],
-        );
-    } else {
-        animate(
-            &mut game.crosshair.bones,
-            &mut game.crosshair.inverse_kinematics,
-            &mut game.crosshair.visuals,
-            &vec![&game.crosshair.animations[7]],
-            &vec![((game.player.shot_frame) as f32 / 1.5) as u32],
-            &vec![0],
-        );
-        if game.player.shot_frame == 90 {
-            game.player.ammo = 6;
-            game.player.reloading = false;
-            game.player.anims.remove("Idle");
-        }
-    }
-    construct(
-        &mut game.crosshair,
-        &ConstructOptions {
-            position: Vec2::new(mouse_position().0, mouse_position().1),
-            scale: Vec2::new(0.05, 0.05),
-            ..Default::default()
-        },
-    );
-    for b in 0..game.crosshair.bones.len() {
-        game.crosshair.constructed_bones[b].hidden = game.crosshair.bones[b].hidden;
-    }
-    draw(
-        &mut game.crosshair.constructed_bones,
-        &game.crosshair.visuals,
-        &game.crosshair_tex,
-        &vec![&game.crosshair.styles[0]],
-    );
 
     // increment gold_amount_ui to the actual amount
     let inc_speed = 5;
@@ -654,7 +613,9 @@ pub fn gaming(game: &mut Game) {
 
     // UI
     //game_ui(&game);
-    mobile_controls(&mut game.player, &game.font);
+    mobile_controls(&mut game.player, &game.camera, &game.font);
+
+    crosshair(&mut game.crosshair, &game.crosshair_tex, &mut game.player);
 
     game.last_gold_frame += 1;
     game.goal_frame += 1;
@@ -847,7 +808,8 @@ pub fn game_ui(game: &Game) {
     }
 }
 
-pub fn mobile_controls(player: &mut Player, font: &Font) {
+// returns where crosshair should be
+pub fn mobile_controls(player: &mut Player, camera: &Vec2, font: &Font) {
     player.on_mobile_ui = false;
 
     let window = Vec2::new(screen_width().next_down(), screen_height().next_down());
@@ -895,19 +857,26 @@ pub fn mobile_controls(player: &mut Player, font: &Font) {
             let id = player.aiming_touch_id as u64;
             if touches().iter().find(|touch| touch.id == id).is_none() {
                 player.aiming_touch_id = -1;
+                player.shoot();
             }
         }
 
         if player.aiming_touch_id != -1 {
-            // stick follows finger, and player aims accordingly
-            let touch_pos = touches()
-                .iter()
-                .find(|touch| touch.id == player.aiming_touch_id as u64)
-                .unwrap()
-                .position;
-            draw_circle_lines(touch_pos.x, touch_pos.y, 20., 2., ORANGE);
-            let diff = touch_pos - (Vec2::new(joy_circle.x - 100., joy_circle.y - 100.));
-            player.aimer = window / 2. + diff;
+            let id = player.aiming_touch_id as u64;
+            let touch_pos = touches().iter().find(|t| t.id == id).unwrap().position;
+
+            // stick follows finger, while keeping inside circle
+            let relative_pos = touch_pos - joy_circle.point();
+            let magnitude = joy_circle.radius().min(relative_pos.length());
+            let stick_pos = joy_circle.point() + relative_pos.normalize() * magnitude;
+            draw_circle_lines(stick_pos.x, stick_pos.y, 20., 2., ORANGE);
+
+            // player aims accordingly
+            let stick_aim = relative_pos.normalize() * 200.;
+            player.aimer = Vec2::new(
+                stick_aim.x + (player.pos.x - camera.x),
+                stick_aim.y + (player.pos.y - camera.y - 90.),
+            );
         } else {
             // idle stick
             draw_circle_lines(joy_circle.x, joy_circle.y, 20., 2., ORANGE);
@@ -1336,4 +1305,48 @@ pub fn button_state(rect: Rect) -> (bool, bool) {
     }
 
     (clicked, hovered)
+}
+
+pub fn crosshair(crosshair: &mut Armature, crosshair_tex: &Vec<Texture2D>, player: &mut Player) {
+    if !player.reloading {
+        animate(
+            &mut crosshair.bones,
+            &mut crosshair.inverse_kinematics,
+            &mut crosshair.visuals,
+            &vec![&crosshair.animations[6 - player.ammo as usize]],
+            &vec![player.shot_frame],
+            &vec![0],
+        );
+    } else {
+        animate(
+            &mut crosshair.bones,
+            &mut crosshair.inverse_kinematics,
+            &mut crosshair.visuals,
+            &vec![&crosshair.animations[7]],
+            &vec![((player.shot_frame) as f32 / 1.5) as u32],
+            &vec![0],
+        );
+        if player.shot_frame == 90 {
+            player.ammo = 6;
+            player.reloading = false;
+            player.anims.remove("Idle");
+        }
+    }
+    construct(
+        crosshair,
+        &ConstructOptions {
+            position: player.aimer,
+            scale: Vec2::new(0.05, 0.05),
+            ..Default::default()
+        },
+    );
+    for b in 0..crosshair.bones.len() {
+        crosshair.constructed_bones[b].hidden = crosshair.bones[b].hidden;
+    }
+    draw(
+        &mut crosshair.constructed_bones,
+        &crosshair.visuals,
+        &crosshair_tex,
+        &vec![&crosshair.styles[0]],
+    );
 }
