@@ -33,8 +33,8 @@ const MILESTONES: [(u32, &str); 3] = [
 ];
 
 const DANGER: [(f64, &str); 2] = [
-    (5., "Bandits!"),  //
-    (30., "Rangers!"), //
+    (0., "Bandits!"), //
+    (0., "Rangers!"), //
 ];
 
 #[derive(Default, PartialEq, Clone)]
@@ -655,9 +655,8 @@ pub fn gaming(game: &mut Game) {
 pub fn game_over(game: &mut Game) {
     let after_fade = 180.;
 
-    let window = Vec2::new(screen_width().next_down(), screen_height().next_down());
     let params = DrawTextureParams {
-        dest_size: Some(window),
+        dest_size: Some(WINDOW),
         ..Default::default()
     };
     let col = Color::new(0., 0., 0., game.player.hurt_frame as f32 / after_fade);
@@ -667,7 +666,7 @@ pub fn game_over(game: &mut Game) {
         let frame = game.player.hurt_frame - after_fade as u32;
         let params = text_params(&game.font, 30, Color::new(1., 1., 1., frame as f32 / 60.));
         let center = get_text_center("Press R to restart!", Some(&game.font), 30, 1., 0.);
-        let pos = Vec2::new(window.x / 2. - center.x, window.y / 2. - center.y);
+        let pos = Vec2::new(WINDOW.x / 2. - center.x, WINDOW.y / 2. - center.y);
         draw_text_ex("Press R to restart!", pos.x, pos.y, params);
 
         if is_key_pressed(KeyCode::R) {
@@ -701,7 +700,7 @@ pub fn restart_game(game: &mut Game) {
 // renders background of course, but also doubles as an RNG generator (due to constant rand calls)
 pub fn render_background(bg: &mut Background, player_vel: &Vec2) {
     let params = DrawTextureParams {
-        dest_size: Some(Vec2::new(screen_width(), 200.)),
+        dest_size: Some(Vec2::new(WINDOW.x, 200.)),
         ..Default::default()
     };
     let tex = &bg.ground.as_ref().unwrap();
@@ -716,7 +715,7 @@ pub fn render_background(bg: &mut Background, player_vel: &Vec2) {
         pos.x -= 10. + player_vel.x;
         let rng = rand::gen_range(0., 1.);
         if pos.x < -300. {
-            pos.x = screen_width() + (rng * 400.);
+            pos.x = WINDOW.x + (rng * 400.);
             pos.y = 450. + (rng * 20.);
         }
         let params = DrawTextureParams {
@@ -788,7 +787,7 @@ pub fn game_ui(game: &Game) {
         let dims = text(ms, 300., row, 30, TRANSPARENT, TRANSPARENT, &game.font);
 
         // draw milestone text horizontally centered in the screen
-        let offset = screen_width() / 2. - dims.1.x / 2. - 300.;
+        let offset = WINDOW.x / 2. - dims.1.x / 2. - 300.;
         text(milestone, offset, row, 30, goal_col, out_col, &game.font);
     }
 
@@ -836,74 +835,43 @@ pub fn game_ui(game: &Game) {
 pub fn mobile_controls(player: &mut Player, camera: &Vec2, font: &Font) {
     player.on_mobile_ui = false;
 
-    let window = Vec2::new(screen_width().next_down(), screen_height().next_down());
-    let window_ui = window + 50.;
-    root_ui().group(123, window_ui, |ui| {
+    root_ui().group(123, WINDOW, |_| {
         player.moving_dir = 0;
-        player.on_mobile_ui = false;
-
-        let right = text_button("Left", 10., WINDOW.y - 50., 40, YELLOW, font);
-        if button_state(right).1 {
-            player.moving_dir = 2;
-            player.on_mobile_ui = true;
-        }
-
-        let left_pos = Vec2::new(150., WINDOW.y - 50.);
-        let left = text_button("Right", left_pos.x, left_pos.y, 40, YELLOW, font);
-        if button_state(left).1 {
-            player.moving_dir = 1;
-            player.on_mobile_ui = true;
-        }
-
         player.jumping = false;
 
-        let jump_right = text_button("Jump", 10., WINDOW.y - 150., 40, YELLOW, font);
-        if button_state(jump_right).1 {
-            player.moving_dir = 1;
-            player.jumping = true;
-            player.on_mobile_ui = true;
-        }
-
-        // virtual joystick (shooting)
-        let joy_circle = Circle::new(WINDOW.x - 200., WINDOW.y - 200., 100.);
-        draw_circle_lines(joy_circle.x, joy_circle.y, 100., 2., WHITE);
-
-        // stick
-        for touch in touches() {
-            if joy_circle.contains(&pointer(touch.position)) {
-                player.aiming_touch_id = touch.id as i32;
-                break;
-            }
-        }
-
-        // check if finger is still there
+        // aiming joystick
+        let aim_circle = Circle::new(WINDOW.x - 200., WINDOW.y - 200., 100.);
+        let last_touch_id = player.aiming_touch_id;
+        let (relative_pos, _, _) = virtual_joystick(aim_circle, &mut player.aiming_touch_id);
         if player.aiming_touch_id != -1 {
-            let id = player.aiming_touch_id as u64;
-            if touches().iter().find(|touch| touch.id == id).is_none() {
-                player.aiming_touch_id = -1;
-                player.shoot();
-            }
-        }
-
-        if player.aiming_touch_id != -1 {
-            let id = player.aiming_touch_id as u64;
-            let touch_pos = touches().iter().find(|t| t.id == id).unwrap().position;
-
-            // stick follows finger, while keeping inside circle
-            let relative_pos = pointer(touch_pos) - joy_circle.point();
-            let magnitude = joy_circle.radius().min(relative_pos.length());
-            let stick_pos = joy_circle.point() + relative_pos.normalize() * magnitude;
-            draw_circle_lines(stick_pos.x, stick_pos.y, 20., 2., ORANGE);
-
-            // player aims accordingly
             let stick_aim = relative_pos.normalize() * 200.;
             player.aimer = Vec2::new(
                 stick_aim.x + (player.pos.x - camera.x),
                 stick_aim.y + (player.pos.y - camera.y - 90.),
             );
-        } else {
-            // idle stick
-            draw_circle_lines(joy_circle.x, joy_circle.y, 20., 2., ORANGE);
+        } else if last_touch_id != -1 {
+            player.shoot();
+        }
+
+        // movement joystick
+        let move_circle = Circle::new(200., WINDOW.y - 200., 100.);
+        let (_, radians, active) = virtual_joystick(move_circle, &mut player.moving_touch_id);
+        if active && player.moving_touch_id != -1 {
+            let angle = radians / 3.14 * 180.;
+            if angle > -70. && angle < 60. {
+                player.moving_dir = 1;
+            } else if angle < -110. || angle > 110. {
+                player.moving_dir = 2;
+            }
+
+            if angle > -135. && angle < -45. {
+                player.jumping = true;
+            }
+
+            if angle < 135. && angle > 45. {
+                player.drop_frame = 0;
+            }
+            draw_text(angle.to_string(), move_circle.x, move_circle.y, 60., WHITE);
         }
     });
 }
@@ -1377,4 +1345,45 @@ pub fn crosshair(crosshair: &mut Armature, crosshair_tex: &Vec<Texture2D>, playe
         &crosshair_tex,
         &vec![&crosshair.styles[0]],
     );
+}
+
+pub fn virtual_joystick(joy_circle: Circle, touch_id: &mut i32) -> (Vec2, f32, bool) {
+    // virtual joystick (shooting)
+    draw_circle_lines(joy_circle.x, joy_circle.y, 100., 2., WHITE);
+
+    // stick
+    for touch in touches() {
+        if joy_circle.contains(&pointer(touch.position)) {
+            *touch_id = touch.id as i32;
+            break;
+        }
+    }
+
+    // check if finger is still there
+    if *touch_id != -1 {
+        let id = *touch_id as u64;
+        if touches().iter().find(|touch| touch.id == id).is_none() {
+            *touch_id = -1;
+        }
+    }
+
+    let mut relative_pos = Vec2::new(0., 0.);
+    let mut angle = 0.;
+    let mut magnitude = 0.;
+    if *touch_id != -1 {
+        let id = *touch_id as u64;
+        let touch_pos = touches().iter().find(|t| t.id == id).unwrap().position;
+
+        // stick follows finger, while keeping inside circle
+        relative_pos = pointer(touch_pos) - joy_circle.point();
+        magnitude = joy_circle.radius().min(relative_pos.length());
+        let stick_pos = joy_circle.point() + relative_pos.normalize() * magnitude;
+        angle = relative_pos.y.atan2(relative_pos.x);
+        draw_circle_lines(stick_pos.x, stick_pos.y, 20., 2., ORANGE);
+    } else {
+        // idle stick
+        draw_circle_lines(joy_circle.x, joy_circle.y, 20., 2., ORANGE);
+    }
+
+    (relative_pos, angle, magnitude >= joy_circle.radius())
 }

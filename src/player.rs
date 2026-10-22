@@ -65,6 +65,7 @@ pub struct Player {
     // tracked here instead of Game since only it's only relevant to player.
     pub on_mobile_ui: bool,
     pub aiming_touch_id: i32,
+    pub moving_touch_id: i32,
 }
 
 impl Player {

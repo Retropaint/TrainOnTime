@@ -245,7 +245,7 @@ pub fn foreground_enemy_controller(
     // remove dead enemies that are off-screen
     enemies.retain(|enemy| {
         let pos = enemy.pos - *camera;
-        !(enemy.health <= 0 && (pos.x < -200. || pos.x > screen_width() + 200.))
+        !(enemy.health <= 0 && (pos.x < -200. || pos.x > WINDOW.x + 200.))
     });
 
     for e in 0..enemies.len() {
@@ -293,7 +293,7 @@ pub fn bullet_controller(
     // remove off-screen bullets
     bullets.retain(|bullet| {
         let pos = bullet.pos - *camera;
-        pos.x > 0. && pos.x < screen_width() && pos.y > 0. && pos.y < screen_height()
+        pos.x > 0. && pos.x < WINDOW.x && pos.y > 0. && pos.y < WINDOW.y
     });
 
     for bullet in bullets {
