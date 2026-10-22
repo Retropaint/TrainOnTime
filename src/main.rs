@@ -643,7 +643,7 @@ pub fn gaming(game: &mut Game) {
     // UI
     game_ui(&game);
     if game.is_mobile {
-        mobile_controls(&mut game.player, &game.camera, &game.font);
+        mobile_controls(&mut game.player, &game.camera);
     }
 
     crosshair(&mut game.crosshair, &game.crosshair_tex, &mut game.player);
@@ -832,26 +832,12 @@ pub fn game_ui(game: &Game) {
 }
 
 // returns where crosshair should be
-pub fn mobile_controls(player: &mut Player, camera: &Vec2, font: &Font) {
+pub fn mobile_controls(player: &mut Player, camera: &Vec2) {
     player.on_mobile_ui = false;
 
     root_ui().group(123, WINDOW, |_| {
         player.moving_dir = 0;
         player.jumping = false;
-
-        // aiming joystick
-        let aim_circle = Circle::new(WINDOW.x - 200., WINDOW.y - 200., 100.);
-        let last_touch_id = player.aiming_touch_id;
-        let (relative_pos, _, _) = virtual_joystick(aim_circle, &mut player.aiming_touch_id);
-        if player.aiming_touch_id != -1 {
-            let stick_aim = relative_pos.normalize() * 200.;
-            player.aimer = Vec2::new(
-                stick_aim.x + (player.pos.x - camera.x),
-                stick_aim.y + (player.pos.y - camera.y - 90.),
-            );
-        } else if last_touch_id != -1 {
-            player.shoot();
-        }
 
         // movement joystick
         let move_circle = Circle::new(200., WINDOW.y - 200., 100.);
@@ -872,6 +858,30 @@ pub fn mobile_controls(player: &mut Player, camera: &Vec2, font: &Font) {
                 player.drop_frame = 0;
             }
             draw_text(angle.to_string(), move_circle.x, move_circle.y, 60., WHITE);
+        }
+
+        // aiming joystick
+        let aim_circle = Circle::new(WINDOW.x - 200., WINDOW.y - 200., 100.);
+        let last_touch_id = player.aiming_touch_id;
+        let (relative_pos, _, _) = virtual_joystick(aim_circle, &mut player.aiming_touch_id);
+        if player.aiming_touch_id != -1 {
+            let stick_aim = relative_pos.normalize() * 200.;
+            player.aimer = Vec2::new(
+                stick_aim.x + (player.pos.x - camera.x),
+                stick_aim.y + (player.pos.y - camera.y - 90.),
+            );
+        } else if last_touch_id != -1 {
+            player.shoot();
+        }
+
+        // reload button
+        let size = 20.;
+        let pos = Vec2::new(WINDOW.x - 100., WINDOW.y - 350.);
+        draw_circle_lines(pos.x, pos.y, size, 2., ORANGE);
+        let reload_button =
+            button_state(Rect::new(pos.x - size, pos.y - size, size * 2., size * 2.));
+        if reload_button.0 {
+            player.reload();
         }
     });
 }
