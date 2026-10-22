@@ -200,7 +200,6 @@ async fn main() {
     game.font = load_ttf_font_from_bytes(include_bytes!("../assets/nandaka_western.ttf")).unwrap();
     game.last_gold_frame = 99;
     game.current_milestone = 0;
-    game.goal_frame = 999;
 
     let black = include_bytes!("../assets/black.png");
     game.state.black = Some(Texture2D::from_file_with_format(black, None));
@@ -605,26 +604,26 @@ pub fn gaming(game: &mut Game) {
         game.player.shot = false;
     }
 
-    show_mouse(false);
+    //show_mouse(false);
 
     // increment gold_amount_ui to the actual amount
     let inc_speed = 5;
     game.gold_amount_ui = (game.gold_amount_ui + inc_speed).min(game.gold_amount);
-
-    // UI
-    //game_ui(&game);
-    mobile_controls(&mut game.player, &game.camera, &game.font);
-
-    crosshair(&mut game.crosshair, &game.crosshair_tex, &mut game.player);
-
-    game.last_gold_frame += 1;
-    game.goal_frame += 1;
 
     let last_milestone = game.current_milestone;
     game.current_milestone = get_milestone(game.gold_amount);
     if last_milestone != game.current_milestone {
         game.goal_frame = 0;
     }
+
+    // UI
+    game_ui(&game);
+    //mobile_controls(&mut game.player, &game.camera, &game.font);
+
+    crosshair(&mut game.crosshair, &game.crosshair_tex, &mut game.player);
+
+    game.last_gold_frame += 1;
+    game.goal_frame += 1;
 }
 
 pub fn game_over(game: &mut Game) {
@@ -1340,9 +1339,6 @@ pub fn crosshair(crosshair: &mut Armature, crosshair_tex: &Vec<Texture2D>, playe
             ..Default::default()
         },
     );
-    for b in 0..crosshair.bones.len() {
-        crosshair.constructed_bones[b].hidden = crosshair.bones[b].hidden;
-    }
     draw(
         &mut crosshair.constructed_bones,
         &crosshair.visuals,
