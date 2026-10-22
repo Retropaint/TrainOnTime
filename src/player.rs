@@ -190,7 +190,7 @@ pub fn player_controller(
     let mut is_grounded = ground_y != -1.;
 
     if !is_mobile {
-        player.aimer = Vec2::new(mouse_position().0, mouse_position().1);
+        player.aimer = mouse_pos();
         if is_key_down(KeyCode::D) {
             player.moving_dir = 1;
         } else if is_key_down(KeyCode::A) {

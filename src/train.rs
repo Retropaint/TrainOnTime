@@ -156,7 +156,7 @@ pub fn generate_room(inc: i32, idxs: &Vec<i32>, game: &mut Game) {
     }
 
     let danger = get_danger(game.heist_start_time);
-    println!("{} {} {:?}", new_room.bone_idx, danger, room_groups);
+    //println!("{} {} {:?}", new_room.bone_idx, danger, room_groups);
     for b in 0..new_room.armature.bones.len() {
         let bone = &mut new_room.armature.bones[b];
         if b == new_room.bone_idx as usize {

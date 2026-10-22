@@ -13,7 +13,6 @@ use miniquad::window::{set_mouse_cursor, set_window_position, set_window_size};
 use player::Player;
 use rusty_skelform::{Animation, Armature, Bone, Visuals};
 use rusty_skelform_macroquad::{ConstructOptions, animate, construct, draw, load_from_memory};
-use scene::set_camera;
 
 mod animator;
 mod bandit;
@@ -24,6 +23,7 @@ mod player;
 mod ranger;
 mod train;
 
+const WINDOW: Vec2 = Vec2::new(1280., 600.);
 const TRANSPARENT: Color = Color::new(0., 0., 0., 0.);
 const FADE_END: f32 = 20.;
 const MILESTONES: [(u32, &str); 3] = [
@@ -234,12 +234,19 @@ async fn main() {
 
     // load custom style (fonts, buttons, etc)
     custom_style().await;
+    window_size();
+
+    let render_target = render_target(WINDOW.x as u32, WINDOW.y as u32);
+    render_target.texture.set_filter(FilterMode::Linear);
+    let display = Camera2D::from_display_rect(Rect::new(0.0, 0.0, WINDOW.x, WINDOW.y));
+    let camera_2d = Camera2D {
+        render_target: Some(render_target.clone()),
+        ..display
+    };
 
     loop {
+        set_camera(&camera_2d);
         clear_background(Color::from_hex(0x89c9e0));
-
-        // force window size (4:3)
-        window_size();
 
         // manage game states (main menu, game, etc)
         match game.state.current {
@@ -273,6 +280,24 @@ async fn main() {
                 _ => {}
             }
         }
+
+        // Draw the render target onto the actual screen.
+        set_default_camera();
+        clear_background(BLACK);
+        let scale = (screen_width() / WINDOW.x).min(screen_height() / WINDOW.y);
+        let width = WINDOW.x * scale;
+        let height = WINDOW.y * scale;
+        draw_texture_ex(
+            &render_target.texture,
+            (screen_width() - width) / 2.,
+            (screen_height() - height) / 2.,
+            WHITE,
+            DrawTextureParams {
+                dest_size: Some(vec2(width, height)),
+                flip_y: true,
+                ..Default::default()
+            },
+        );
 
         next_frame().await
     }
@@ -409,10 +434,10 @@ pub fn load_menu(menu: &mut MainMenu) {
 pub fn window_size() {
     // account for title bars in certain OSs
     #[cfg(target_os = "macos")]
-    set_window_size(1280, 600 + 29);
+    set_window_size(WINDOW.x as u32 - 80, WINDOW.y as u32 + 29);
 
     #[cfg(not(target_os = "macos"))]
-    set_window_size(1280, 600);
+    set_window_size(WINDOW.x, WINDOW.y);
 }
 
 pub fn text_button(str: &str, x: f32, y: f32, scale: u16, color: Color, font: &Font) -> Rect {
@@ -444,7 +469,7 @@ pub fn main_menu(game: &mut Game) {
     construct(
         &mut game.menu.sign,
         &ConstructOptions {
-            position: Vec2::new(window.x / 2., 700.),
+            position: Vec2::new(WINDOW.x / 2., 700.),
             velocity: Vec2::new(note_sway, 0.),
             scale: Vec2::new(0.5, 0.5),
             ..Default::default()
@@ -457,11 +482,11 @@ pub fn main_menu(game: &mut Game) {
         &vec![&game.menu.sign.styles[0]],
     );
 
-    root_ui().group(123, window, |ui| {
+    root_ui().group(123, WINDOW, |ui| {
         set_mouse_cursor(miniquad::CursorIcon::Default);
         let pressed_enter = is_key_pressed(KeyCode::Enter);
         ui.style_builder().text_color(BLACK);
-        let pos = Vec2::new(window.x / 2. + 50., 200.);
+        let pos = Vec2::new(WINDOW.x / 2. + 50., 200.);
         let color = Color::new(1., 0.9, 0., 1.);
         let button = text_button("Hop in!", pos.x, pos.y, 60, color, &game.font);
         let state = button_state(button);
@@ -760,7 +785,6 @@ pub fn game_ui(game: &Game) {
         // draw invisible text to get dimensions
         let ms = milestone;
         let dims = text(ms, 300., row, 30, TRANSPARENT, TRANSPARENT, &game.font);
-        println!("{} {}", dims.0, dims.1);
 
         // draw milestone text horizontally centered in the screen
         let offset = screen_width() / 2. - dims.1.x / 2. - 300.;
@@ -998,9 +1022,8 @@ pub fn taken_gold_controller(
 
 pub fn camera(game: &mut Game) {
     let window = Vec2::new(screen_width().next_down(), screen_height().next_down());
-    game.camera.x = game.player.pos.x;
-    game.camera.y = 600.;
-    game.camera.y -= 200.;
+    game.camera.x = game.player.pos.x - (WINDOW.x - window.x) * 0.5;
+    game.camera.y = window.y * 0.66 + (WINDOW.y - window.y) * 0.15;
     game.camera -= game.camera_offset;
 
     go_to_zero(&mut game.camera_offset.x, 0.3);
@@ -1280,7 +1303,11 @@ pub fn get_danger(heist_start_time: f64) -> u32 {
 }
 
 pub fn mouse_pos() -> Vec2 {
-    Vec2::new(mouse_position().0, mouse_position().1)
+    let scale = (screen_width() / WINDOW.x).min(screen_height() / WINDOW.y);
+    let offset_x = (screen_width() - WINDOW.x * scale) / 2.0;
+    let offset_y = (screen_height() - WINDOW.y * scale) / 2.0;
+    let mouse = mouse_position();
+    Vec2::new((mouse.0 - offset_x) / scale, (mouse.1 - offset_y) / scale)
 }
 
 pub fn button_state(rect: Rect) -> (bool, bool) {
