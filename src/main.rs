@@ -235,6 +235,7 @@ async fn main() {
     custom_style().await;
     window_size();
 
+    // render the game in a target that can be scaled for all window sizes
     let render_target = render_target(WINDOW.x as u32, WINDOW.y as u32);
     render_target.texture.set_filter(FilterMode::Linear);
     let display = Camera2D::from_display_rect(Rect::new(0.0, 0.0, WINDOW.x, WINDOW.y));
@@ -280,7 +281,7 @@ async fn main() {
             }
         }
 
-        // Draw the render target onto the actual screen.
+        // draw render target
         set_default_camera();
         clear_background(BLACK);
         let scale = (screen_width() / WINDOW.x).min(screen_height() / WINDOW.y);
