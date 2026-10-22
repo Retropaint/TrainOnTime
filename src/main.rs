@@ -841,7 +841,7 @@ pub fn mobile_controls(player: &mut Player, camera: &Vec2) {
         player.jumping = false;
 
         // movement joystick
-        let move_circle = Circle::new(200., WINDOW.y - 200., 100.);
+        let move_circle = Circle::new(200., WINDOW.y - 200., 75.);
         let (_, radians, active) = virtual_joystick(move_circle, &mut player.moving_touch_id);
         if active && player.moving_touch_id != -1 {
             let angle = radians / 3.14 * 180.;
@@ -1360,7 +1360,7 @@ pub fn crosshair(crosshair: &mut Armature, crosshair_tex: &Vec<Texture2D>, playe
 
 pub fn virtual_joystick(joy_circle: Circle, touch_id: &mut i32) -> (Vec2, f32, bool) {
     // virtual joystick (shooting)
-    draw_circle_lines(joy_circle.x, joy_circle.y, 100., 2., WHITE);
+    draw_circle_lines(joy_circle.x, joy_circle.y, joy_circle.radius(), 2., WHITE);
 
     // stick
     for touch in touches() {
