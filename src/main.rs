@@ -78,9 +78,8 @@ impl GameState {
         }
 
         // draw fader
-        let window = Vec2::new(screen_width().next_down(), screen_height().next_down());
         let params = DrawTextureParams {
-            dest_size: Some(window),
+            dest_size: Some(WINDOW),
             ..Default::default()
         };
         draw_texture_ex(self.black.as_ref().unwrap(), 0., 0., col, params);
@@ -437,7 +436,7 @@ pub fn window_size() {
     set_window_size(WINDOW.x as u32 - 80, WINDOW.y as u32 + 29);
 
     #[cfg(not(target_os = "macos"))]
-    set_window_size(WINDOW.x, WINDOW.y);
+    set_window_size(WINDOW.x as u32, WINDOW.y as u32);
 }
 
 pub fn text_button(str: &str, x: f32, y: f32, scale: u16, color: Color, font: &Font) -> Rect {
@@ -643,7 +642,9 @@ pub fn gaming(game: &mut Game) {
 
     // UI
     game_ui(&game);
-    //mobile_controls(&mut game.player, &game.camera, &game.font);
+    if game.is_mobile {
+        mobile_controls(&mut game.player, &game.camera, &game.font);
+    }
 
     crosshair(&mut game.crosshair, &game.crosshair_tex, &mut game.player);
 
@@ -841,13 +842,13 @@ pub fn mobile_controls(player: &mut Player, camera: &Vec2, font: &Font) {
         player.moving_dir = 0;
         player.on_mobile_ui = false;
 
-        let right = text_button("Left", 10., window.y - 50., 40, YELLOW, font);
+        let right = text_button("Left", 10., WINDOW.y - 50., 40, YELLOW, font);
         if button_state(right).1 {
             player.moving_dir = 2;
             player.on_mobile_ui = true;
         }
 
-        let left_pos = Vec2::new(150., window.y - 50.);
+        let left_pos = Vec2::new(150., WINDOW.y - 50.);
         let left = text_button("Right", left_pos.x, left_pos.y, 40, YELLOW, font);
         if button_state(left).1 {
             player.moving_dir = 1;
@@ -856,7 +857,7 @@ pub fn mobile_controls(player: &mut Player, camera: &Vec2, font: &Font) {
 
         player.jumping = false;
 
-        let jump_right = text_button("Jump", 10., window.y - 150., 40, YELLOW, font);
+        let jump_right = text_button("Jump", 10., WINDOW.y - 150., 40, YELLOW, font);
         if button_state(jump_right).1 {
             player.moving_dir = 1;
             player.jumping = true;
@@ -864,12 +865,12 @@ pub fn mobile_controls(player: &mut Player, camera: &Vec2, font: &Font) {
         }
 
         // virtual joystick (shooting)
-        let joy_circle = Circle::new(window.x - 200., window.y - 200., 100.);
+        let joy_circle = Circle::new(WINDOW.x - 200., WINDOW.y - 200., 100.);
         draw_circle_lines(joy_circle.x, joy_circle.y, 100., 2., WHITE);
 
         // stick
         for touch in touches() {
-            if joy_circle.contains(&touch.position) {
+            if joy_circle.contains(&pointer(touch.position)) {
                 player.aiming_touch_id = touch.id as i32;
                 break;
             }
@@ -889,7 +890,7 @@ pub fn mobile_controls(player: &mut Player, camera: &Vec2, font: &Font) {
             let touch_pos = touches().iter().find(|t| t.id == id).unwrap().position;
 
             // stick follows finger, while keeping inside circle
-            let relative_pos = touch_pos - joy_circle.point();
+            let relative_pos = pointer(touch_pos) - joy_circle.point();
             let magnitude = joy_circle.radius().min(relative_pos.length());
             let stick_pos = joy_circle.point() + relative_pos.normalize() * magnitude;
             draw_circle_lines(stick_pos.x, stick_pos.y, 20., 2., ORANGE);
@@ -1302,12 +1303,16 @@ pub fn get_danger(heist_start_time: f64) -> u32 {
     DANGER.len() as u32
 }
 
-pub fn mouse_pos() -> Vec2 {
+// adjusts the point for screen resolution
+pub fn pointer(point: Vec2) -> Vec2 {
     let scale = (screen_width() / WINDOW.x).min(screen_height() / WINDOW.y);
     let offset_x = (screen_width() - WINDOW.x * scale) / 2.0;
     let offset_y = (screen_height() - WINDOW.y * scale) / 2.0;
-    let mouse = mouse_position();
-    Vec2::new((mouse.0 - offset_x) / scale, (mouse.1 - offset_y) / scale)
+    Vec2::new((point.x - offset_x) / scale, (point.y - offset_y) / scale)
+}
+
+pub fn mouse_pos() -> Vec2 {
+    pointer(Vec2::new(mouse_position().0, mouse_position().1))
 }
 
 pub fn button_state(rect: Rect) -> (bool, bool) {
@@ -1315,7 +1320,7 @@ pub fn button_state(rect: Rect) -> (bool, bool) {
     let mut clicked = false;
 
     for touch in touches() {
-        if rect.contains(touch.position) {
+        if rect.contains(pointer(touch.position)) {
             hovered = true;
             if touch.phase == TouchPhase::Started {
                 clicked = true;
