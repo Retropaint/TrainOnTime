@@ -5,7 +5,7 @@ cargo build --target wasm32-unknown-unknown --release
 mv target/wasm32-unknown-unknown/release/Train_on_Time.wasm .
 
 # copy relevant files to /dist
-rm dist
+rm -r dist
 mkdir dist
 cp index.html dist
 cp Train_on_Time.wasm dist
