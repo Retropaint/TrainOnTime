@@ -1,7 +1,16 @@
 rm *wasm
 
-# builds WASM target and serves
-
+# build WASM target
 cargo build --target wasm32-unknown-unknown --release
 mv target/wasm32-unknown-unknown/release/Train_on_Time.wasm .
-python3 -m http.server 8000
+
+# copy relevant files to /dist
+rm dist
+mkdir dist
+cp index.html dist
+cp Train_on_Time.wasm dist
+cp assets/favicon.ico dist
+cp mqwasm.js dist
+
+# serve files (localhost:8000)
+cd dist && python3 -m http.server 8000

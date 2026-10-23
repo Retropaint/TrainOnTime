@@ -4,13 +4,37 @@
         <title>Train on Time!</title>
         <style>
             html,
-            body,
-            canvas {
+            body {
                 margin: auto;
                 width: 100vw;
                 aspect-ratio: 16/7.5;
-                background: black;
+                background: #2c1b08;
                 z-index: 0;
+            }
+
+            .canvas-container {
+                display: flex;
+                justify-content: center;
+                align-items: center;
+                height: 100%;
+
+                #glcanvas {
+                    &.desktop {
+                        margin: auto;
+                        width: 90vw;
+                        aspect-ratio: 16/7.5;
+                        background: black;
+                        z-index: 0;
+                    }
+
+                    &.mobile {
+                        margin: auto;
+                        width: 100vw;
+                        aspect-ratio: 16/7.5;
+                        background: black;
+                        z-index: 0;
+                    }
+                }
             }
 
             #fullscreenContainer {
@@ -34,11 +58,19 @@
     </head>
 
     <body>
-        <canvas id="glcanvas" tabindex="1" width="30"></canvas>
+        <div class="canvas-container">
+            <canvas id="glcanvas" tabindex="1" width="30"></canvas>
+        </div>
+        <div id="fullscreenContainer">
+            <button onclick="goFullscreen()" class="button">Fullscreen</button>
+            <p class="mobile">Recommended for mobile!</p>
+        </div>
+
         <script src="./mqwasm.js"></script>
         <script>
             load("Train_on_Time.wasm");
 
+            // forgor source :(
             async function goFullscreen() {
                 fullscreenContainer.style.display = "none";
                 el = document.documentElement;
@@ -55,13 +87,19 @@
                 window.scrollTo(0, document.body.scrollHeight);
             }
 
-            setTimeout(async () => {
-                //fullscreenButton.style.display = "none";
-            }, 2000);
+            // https://medium.com/geekculture/detecting-mobile-vs-desktop-browsers-in-javascript-ad46e8d23ce5
+            function isMobile() {
+                const regex =
+                    /Mobi|Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i;
+                return regex.test(navigator.userAgent);
+            }
+
+            if (!isMobile()) {
+                fullscreenContainer.style.display = "none";
+                glcanvas.classList.add("desktop");
+            } else {
+                glcanvas.classList.add("mobile");
+            }
         </script>
-        <div id="fullscreenContainer">
-            <button onclick="goFullscreen()" class="button">Fullscreen</button>
-            <p class="mobile">Recommended for mobile!</p>
-        </div>
     </body>
 </html>
