@@ -150,6 +150,7 @@ pub struct Game {
     frame: u32,
     camera: Vec2,
     camera_offset: Vec2,
+
     gold: Vec<Gold>,
     gold_data: Vec<GoldData>,
     gold_amount: u32,
@@ -166,6 +167,7 @@ pub struct Game {
     platforms: Vec<Platform>,
     hat_img: Option<Texture2D>,
     is_mobile: bool,
+    paused: bool,
 
     // see `get_milestone()` for more
     current_milestone: u32,
@@ -186,9 +188,21 @@ pub struct Game {
     menu: MainMenu,
 
     cheats: Cheats,
+
+    // rendering stuff
+    render_camera: Camera2D,
+    render_target: Option<RenderTarget>,
 }
 
-#[macroquad::main("Train on Time")]
+fn window_conf() -> Conf {
+    Conf {
+        window_title: "My Game".to_owned(),
+        high_dpi: true,
+        ..Default::default()
+    }
+}
+
+#[macroquad::main(window_conf)]
 async fn main() {
     simulate_mouse_with_touch(false);
     let mut game = Game::default();
@@ -236,24 +250,28 @@ async fn main() {
     window_size();
 
     // render the game in a target that can be scaled for all window sizes
-    let render_target = render_target(WINDOW.x as u32, WINDOW.y as u32);
-    render_target.texture.set_filter(FilterMode::Linear);
-    let display = Camera2D::from_display_rect(Rect::new(0.0, 0.0, WINDOW.x, WINDOW.y));
-    let camera_2d = Camera2D {
-        render_target: Some(render_target.clone()),
-        ..display
-    };
+    let renderer = new_render_camera(WINDOW * 2.);
+    game.render_camera = renderer.0;
+    game.render_target = Some(renderer.1.clone());
 
     loop {
-        set_camera(&camera_2d);
-        clear_background(Color::from_hex(0x89c9e0));
+        set_camera(&game.render_camera);
+        if !game.paused {
+            clear_background(Color::from_hex(0x89c9e0));
+        }
 
         // manage game states (main menu, game, etc)
         match game.state.current {
             GameStates::MainMenu => {
                 main_menu(&mut game);
             }
-            GameStates::Game => gaming(&mut game),
+            GameStates::Game => {
+                if is_key_pressed(KeyCode::Escape) {
+                    game.paused = !game.paused;
+                }
+
+                gaming(&mut game)
+            }
             GameStates::Reset => {}
         }
 
@@ -283,12 +301,14 @@ async fn main() {
 
         // draw render target
         set_default_camera();
-        clear_background(BLACK);
+        if !game.paused {
+            clear_background(BLACK);
+        }
         let scale = (screen_width() / WINDOW.x).min(screen_height() / WINDOW.y);
         let width = WINDOW.x * scale;
         let height = WINDOW.y * scale;
         draw_texture_ex(
-            &render_target.texture,
+            &game.render_target.as_ref().unwrap().texture,
             (screen_width() - width) / 2.,
             (screen_height() - height) / 2.,
             WHITE,
@@ -507,6 +527,27 @@ pub fn gaming(game: &mut Game) {
         game.player.hurt(Vec2::new(0., 0.), 999999);
     }
 
+    if game.paused {
+        let str = if !game.is_mobile {
+            "Press escape to unpause"
+        } else {
+            "Tap anywhere to unpause"
+        };
+        let center = get_text_center(str, Some(&game.font), 30, 1., 0.);
+        let pos = Vec2::new(WINDOW.x / 2. - center.x, WINDOW.y / 2. - center.y);
+        text(str, pos.x, pos.y, 30, WHITE, BLACK, &game.font);
+        show_mouse(true);
+        if game.is_mobile {
+            for touch in touches() {
+                if touch.phase == TouchPhase::Started {
+                    game.paused = false;
+                    break;
+                }
+            }
+        }
+        return;
+    }
+
     render_background(&mut game.background, &game.player.vel);
 
     train::render_train_rooms(&mut game.train, &game.camera, Vec2::new(200., 620.));
@@ -642,7 +683,7 @@ pub fn gaming(game: &mut Game) {
     // UI
     game_ui(&game);
     if game.is_mobile {
-        mobile_controls(&mut game.player, &game.camera);
+        mobile_controls(&mut game.player, &game.camera, &game.font, &mut game.paused);
     }
 
     crosshair(&mut game.crosshair, &game.crosshair_tex, &mut game.player);
@@ -831,7 +872,7 @@ pub fn game_ui(game: &Game) {
 }
 
 // returns where crosshair should be
-pub fn mobile_controls(player: &mut Player, camera: &Vec2) {
+pub fn mobile_controls(player: &mut Player, camera: &Vec2, font: &Font, paused: &mut bool) {
     player.on_mobile_ui = false;
 
     root_ui().group(123, WINDOW, |_| {
@@ -856,7 +897,6 @@ pub fn mobile_controls(player: &mut Player, camera: &Vec2) {
             if angle < 135. && angle > 45. {
                 player.drop_frame = 0;
             }
-            draw_text(angle.to_string(), move_circle.x, move_circle.y, 60., WHITE);
         }
 
         // aiming joystick
@@ -865,10 +905,8 @@ pub fn mobile_controls(player: &mut Player, camera: &Vec2) {
         let (relative_pos, _, _) = virtual_joystick(aim_circle, &mut player.aiming_touch_id);
         if player.aiming_touch_id != -1 {
             let stick_aim = relative_pos.normalize() * 200.;
-            player.aimer = Vec2::new(
-                stick_aim.x + (player.pos.x - camera.x),
-                stick_aim.y + (player.pos.y - camera.y - 90.),
-            );
+            let ppos = player.pos - *camera;
+            player.aimer = Vec2::new(stick_aim.x + (ppos.x), stick_aim.y + (ppos.y - 90.));
         } else if last_touch_id != -1 {
             player.shoot();
         }
@@ -891,6 +929,12 @@ pub fn mobile_controls(player: &mut Player, camera: &Vec2) {
             button_state(Rect::new(pos.x - size, pos.y - size, size * 2., size * 2.));
         if reload_button.0 {
             player.reload();
+        }
+
+        // pause button
+        let button = text_button("II", WINDOW.x - 70., 10., 40, YELLOW, &font);
+        if button_state(button).0 {
+            *paused = !*paused;
         }
     });
 }
@@ -1291,15 +1335,33 @@ pub fn get_danger(heist_start_time: f64) -> u32 {
 }
 
 // adjusts the point for screen resolution
-pub fn pointer(point: Vec2) -> Vec2 {
+pub fn pointer_old(point: Vec2) -> Vec2 {
     let scale = (screen_width() / WINDOW.x).min(screen_height() / WINDOW.y);
     let offset_x = (screen_width() - WINDOW.x * scale) / 2.0;
     let offset_y = (screen_height() - WINDOW.y * scale) / 2.0;
     Vec2::new((point.x - offset_x) / scale, (point.y - offset_y) / scale)
 }
 
+pub fn pointer(point: Vec2) -> Vec2 {
+    let dpi = screen_dpi_scale();
+
+    let point = point / dpi;
+
+    let width = screen_width();
+    let height = screen_height();
+
+    let scale = (width / WINDOW.x).min(height / WINDOW.y);
+
+    let offset = Vec2::new(
+        (width - WINDOW.x * scale) / 2.0,
+        (height - WINDOW.y * scale) / 2.0,
+    );
+
+    (point - offset) / scale
+}
+
 pub fn mouse_pos() -> Vec2 {
-    pointer(Vec2::new(mouse_position().0, mouse_position().1))
+    pointer(Vec2::new(mouse_position().0, mouse_position().1) * screen_dpi_scale())
 }
 
 pub fn button_state(rect: Rect) -> (bool, bool) {
@@ -1405,4 +1467,16 @@ pub fn virtual_joystick(joy_circle: Circle, touch_id: &mut i32) -> (Vec2, f32, b
     }
 
     (relative_pos, angle, magnitude >= joy_circle.radius())
+}
+
+pub fn new_render_camera(resolution: Vec2) -> (Camera2D, RenderTarget) {
+    // render the game in a target that can be scaled for all window sizes
+    let render_target = render_target(resolution.x as u32, resolution.y as u32);
+    render_target.texture.set_filter(FilterMode::Linear);
+    let display = Camera2D::from_display_rect(Rect::new(0.0, 0.0, WINDOW.x, WINDOW.y));
+    let camera_2d = Camera2D {
+        render_target: Some(render_target.clone()),
+        ..display
+    };
+    (camera_2d, render_target)
 }
