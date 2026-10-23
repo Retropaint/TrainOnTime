@@ -81,16 +81,19 @@
 
             #fullscreenContainer {
                 font-size: 48px;
-                text-align: center;
                 font-family: NandakaWestern;
                 margin-top: 1rem;
                 color: #ffed00;
-                height: 100%;
+                height: 70%;
+
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
 
                 .button {
-                    width: fit-content;
-                    margin: auto;
                     cursor: pointer;
+                    margin: 0;
                 }
 
                 .mobile {
@@ -122,6 +125,7 @@
 
             // https://medium.com/geekculture/detecting-mobile-vs-desktop-browsers-in-javascript-ad46e8d23ce5
             function isMobile() {
+                return window.outerWidth < 720;
                 const regex =
                     /Mobi|Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i;
                 return regex.test(navigator.userAgent);
