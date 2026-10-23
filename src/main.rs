@@ -875,9 +875,19 @@ pub fn mobile_controls(player: &mut Player, camera: &Vec2) {
             player.shoot();
         }
 
+        // shoot button
+        let size = 20.;
+        let pos = Vec2::new(WINDOW.x - 175., WINDOW.y - 350.);
+        draw_circle_lines(pos.x, pos.y, size, 2., ORANGE);
+        let shoot_button =
+            button_state(Rect::new(pos.x - size, pos.y - size, size * 2., size * 2.));
+        if shoot_button.0 {
+            player.shoot();
+        }
+
         // reload button
         let size = 20.;
-        let pos = Vec2::new(WINDOW.x - 100., WINDOW.y - 350.);
+        let pos = Vec2::new(WINDOW.x - 80., WINDOW.y - 300.);
         draw_circle_lines(pos.x, pos.y, size, 2., ORANGE);
         let reload_button =
             button_state(Rect::new(pos.x - size, pos.y - size, size * 2., size * 2.));
