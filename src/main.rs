@@ -434,7 +434,7 @@ pub fn load_menu(menu: &mut MainMenu) {
 pub fn window_size() {
     // account for title bars in certain OSs
     #[cfg(target_os = "macos")]
-    set_window_size(WINDOW.x as u32 - 80, WINDOW.y as u32 + 29);
+    set_window_size(WINDOW.x as u32, WINDOW.y as u32 + 29);
 
     #[cfg(not(target_os = "macos"))]
     set_window_size(WINDOW.x as u32, WINDOW.y as u32);
@@ -453,8 +453,6 @@ pub fn text_button(str: &str, x: f32, y: f32, scale: u16, color: Color, font: &F
 
 pub fn main_menu(game: &mut Game) {
     render_background(&mut game.background, &game.player.vel);
-
-    let window = Vec2::new(screen_width().next_down(), screen_height().next_down());
 
     // room background
     let params = DrawTextureParams {
@@ -629,7 +627,7 @@ pub fn gaming(game: &mut Game) {
         game.player.shot = false;
     }
 
-    //show_mouse(false);
+    show_mouse(false);
 
     // increment gold_amount_ui to the actual amount
     let inc_speed = 5;
