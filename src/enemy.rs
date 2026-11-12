@@ -211,6 +211,7 @@ pub fn background_enemy_controller(
     textures: &HashMap<String, Vec<Texture2D>>,
     platforms: &Vec<Platform>,
     cheats: &Cheats,
+    font: &Font,
 ) {
     for e in 0..enemies.len() {
         let enemy = &mut enemies[e];
@@ -226,7 +227,7 @@ pub fn background_enemy_controller(
         }
 
         if enemy.name == "chest" {
-            chests::run(enemy, player, platforms);
+            chests::run(enemy, player, platforms, font);
             render_enemy(enemy, camera, textures);
         }
     }
