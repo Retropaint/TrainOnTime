@@ -5,8 +5,8 @@ edition = "2024"
 
 [dependencies]
 macroquad = { version="0.4.16", features=["audio"]}
-rusty_skelform = { version = "0.9.0", features=["web"] }
-rusty_skelform_macroquad = { version = "0.9.0", features = ["web"] }
+rusty_skelform = { version = "0.9.*", features=["web"] }
+rusty_skelform_macroquad = { version = "0.9.*", features = ["web"] }
 # rusty_skelform = { path ="./skf_rs"}
 # rusty_skelform_macroquad = { path ="./skf_mq"}
 
