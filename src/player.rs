@@ -319,7 +319,10 @@ pub fn player_controller(
         looker.pos.y = rel_mouse.y - 100.;
 
         let bones = &mut player.armature.bones;
-        let head = bones.iter_mut().find(|bone| bone.name == "Head").unwrap();
+        let head = bones
+            .iter_mut()
+            .find(|bone| bone.name == "Head Texture")
+            .unwrap();
         head.scale.y = if rel_mouse.x < 0. { -1. } else { 1. };
 
         // arm follows mouse
