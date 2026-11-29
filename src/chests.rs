@@ -47,7 +47,7 @@ pub fn run(chest: &mut Enemy, player: &Player, platforms: &Vec<Platform>, font: 
                 x = 700. / 2.;
                 str = "Press E to open this chest!"
             };
-            crate::text(str, x, 600. / 2., 28, WHITE, BLACK, font);
+            crate::text(str, x, 500., 28, WHITE, BLACK, font);
         }
     }
 }
