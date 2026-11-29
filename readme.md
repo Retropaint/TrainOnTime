@@ -34,16 +34,6 @@ animation_controller(player.armature, player.anims.anims);
 Check out the `animator.rs` file for an example of a general-purpose animation
 controller. Most of it can be applied to any other game.
 
-## Purpose
-
-This game was based on a level for a future 'big' game I had in mind (concept
-was breaking into a train to get somewhere far). The initial motivation was
-creating a small game/demo to showcase what [SkelForm](https://skelform.org) is
-capable of (all in-game animations were made with it). Eventually it turned into
-its own thing and I set out to make a real game and learn a lot of things along
-the way (game feel, streamlining game mechanics, environmental storytelling,
-etc).
-
 ## Attributions
 
 - [Train background noise](https://youtube.com/watch?v=EcbqjpBOsmk)
