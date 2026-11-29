@@ -612,6 +612,7 @@ pub fn gaming(game: &mut Game) {
         &game.enemy_textures,
         &game.platforms,
         &game.cheats,
+        &game.font,
     );
 
     // render gold, as well as collision with player
