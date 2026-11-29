@@ -1,5 +1,7 @@
 # Train on Time
 
+[Play the game!](https://retropaint.net/trainontime/)
+
 The Bank of Banksville is opening soon! The shipment of gold to fill the vault
 will be there in 20 minutes...
 
