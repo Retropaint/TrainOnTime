@@ -534,9 +534,9 @@ dependencies = [
 
 [[package]]
 name = "rusty_skelform"
-version = "0.9.2"
+version = "0.9.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "15df5eb707bca3aaf3d64e3cb3aa2e4ada561faa549180852de49d40813189a4"
+checksum = "0e77ea9a8d9541abf4ccbd7165cc2a462f821e36f4f6df4c6c7011e4053918b8"
 dependencies = [
  "serde",
  "zip",
