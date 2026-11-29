@@ -1,3 +1,6 @@
+// General animation controller for SkelForm armatures.
+// This can be applied generally to any other game. Copy-paste all you want! :)
+
 use rusty_skelform::{Animation, Armature};
 use rusty_skelform_macroquad::animate;
 
@@ -28,6 +31,7 @@ impl Anim {
 }
 
 impl Anims {
+    // add a new anim to the playing list
     pub fn new(self: &mut Self, anim: Anim) {
         // don't add if anim is already playing
         if self.anims.iter().find(|a| a.name == anim.name) != None {
@@ -37,10 +41,12 @@ impl Anims {
         self.anims.push(anim)
     }
 
+    // remove anim from the playing list
     pub fn remove(self: &mut Self, name: &str) {
         self.anims.retain(|anim| anim.name != name);
     }
 
+    // set only 1 anim to be playing right now
     pub fn set(self: &mut Self, anim: Anim) {
         // don't set if anim is already playing
         if self.anims.iter().find(|a| a.name == anim.name) != None {
@@ -50,10 +56,12 @@ impl Anims {
         self.anims = vec![anim];
     }
 
+    // remove all anims
     pub fn clear(self: &mut Self) {
         self.anims = vec![];
     }
 
+    // remove all anims except for those in the exceptions list
     pub fn clear_except(self: &mut Self, exceptions: Vec<&str>) {
         self.anims.retain(|anim| {
             exceptions
@@ -62,14 +70,6 @@ impl Anims {
                 .collect::<Vec<String>>()
                 .contains(&anim.name)
         });
-    }
-
-    pub fn debug(self: &Self) {
-        println!("---");
-        for anim in &self.anims {
-            print!("{} {}", anim.name, anim.cycles);
-            println!("")
-        }
     }
 
     // puts requested anim last in the array.
@@ -81,6 +81,14 @@ impl Anims {
             let anim = self.anims[idx].clone();
             self.anims.remove(idx);
             self.anims.push(anim);
+        }
+    }
+
+    pub fn debug(self: &Self) {
+        println!("---");
+        for anim in &self.anims {
+            print!("{} {}", anim.name, anim.cycles);
+            println!("")
         }
     }
 }
